@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import versionedDrugsData from '../../data/versionedDrugs.json';
 import {
+  validateClinicalInputs,
   calculateIBW,
   calculateAdjustedBodyWeight,
   calculateBMI,
@@ -84,6 +85,10 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
       setPhiWarning(null);
     }
   }, [patientNotes]);
+
+  const { errors } = validateClinicalInputs({age, weightKg, heightCm, scr, potassium, doseMg, intervalHours});
+  if (routeOverride === 'IV Infusion' && !(infusionTimeHours >= 0.25 && infusionTimeHours <= intervalHours))
+    errors.push('Infusion duration must be at least 0.25 hours and no longer than the dosing interval.');
 
   // Derived Biometrics Calculation
   const ibw = useMemo(() => calculateIBW(heightCm, sex), [heightCm, sex]);
@@ -254,7 +259,10 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
       intervalHours,
       routeOverride,
       drugMonograph.absorptionRateKa || 1.2,
-      infusionTimeHours
+      infusionTimeHours,
+      4,
+      pkResult.bioavailabilityF,
+      pkResult.therapeuticUnit === 'ng/mL' ? 1000 : 1
     );
   }, [doseMg, pkResult, intervalHours, routeOverride, drugMonograph, infusionTimeHours]);
 
@@ -267,9 +275,21 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
       compIntervalHours,
       routeOverride,
       drugMonograph.absorptionRateKa || 1.2,
-      infusionTimeHours
+      infusionTimeHours,
+      4 * intervalHours / compIntervalHours,
+      compPkResult.bioavailabilityF,
+      compPkResult.therapeuticUnit === 'ng/mL' ? 1000 : 1
     );
-  }, [showComparison, compDoseMg, compPkResult, compIntervalHours, routeOverride, drugMonograph, infusionTimeHours]);
+  }, [showComparison, intervalHours, compDoseMg, compPkResult, compIntervalHours, routeOverride, drugMonograph, infusionTimeHours]);
+
+  const plotMax = Math.max(pkResult.therapeuticTargetMax * 1.6,
+    ...primaryCurvePoints.map(p => p.concentration * 1.1),
+    ...compCurvePoints.map(p => p.concentration * 1.1));
+  useEffect(() => {
+    setShowComparison(false);
+    setCompDoseMg(doseMg);
+    setCompIntervalHours(intervalHours);
+  }, [selectedDrugId]);
 
   // Fetch AI Plain-Language Explanation on Demand
   const handleRequestAiExplanation = async () => {
@@ -309,7 +329,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
   };
 
   // Pre-configured Example Case Loader
-  const handleLoadExample = (exampleType: 'vancomycin_ckd' | 'gentamicin_icu' | 'digoxin_elderly' | 'phenytoin_saturable' | 'paracetamol_hepatic') => {
+  const handleLoadExample = (exampleType: 'vancomycin_ckd' | 'gentamicin_icu' | 'digoxin_elderly' | 'paracetamol_hepatic') => {
     if (exampleType === 'vancomycin_ckd') {
       setAge(72);
       setSex('Male');
@@ -353,20 +373,6 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
       setRouteOverride('Oral');
       setConcurrentMeds(['Amiodarone', 'Furosemide']);
       setPatientNotes('Example Case 3: 84yo female with HFrEF and Afib. Risk of fatal digitalis toxicity with amiodarone and hypokalemia.');
-    } else if (exampleType === 'phenytoin_saturable') {
-      setAge(42);
-      setSex('Male');
-      setWeightKg(75);
-      setHeightCm(180);
-      setScr(0.9);
-      setPotassium(4.4);
-      setHepaticStatus('Normal');
-      setSelectedDrugId('phenytoin');
-      setDoseMg(350);
-      setIntervalHours(24);
-      setRouteOverride('Oral');
-      setConcurrentMeds(['Fluconazole']);
-      setPatientNotes('Example Case 4: 42yo male with focal seizures. Michaelis-Menten saturable kinetics with CYP2C9 inhibition.');
     } else if (exampleType === 'paracetamol_hepatic') {
       setAge(54);
       setSex('Male');
@@ -479,7 +485,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
     doc.text(`Steady-State Trough (Cmin,ss): ${pkResult.troughSteadyStateCss} ${pkResult.therapeuticUnit}`, 14, 129);
     doc.text(`Average Steady-State (Css,avg): ${pkResult.averageSteadyStateCss} ${pkResult.therapeuticUnit}`, 14, 135);
     doc.text(`Target Therapeutic Range: ${pkResult.therapeuticTargetMin}–${pkResult.therapeuticTargetMax} ${pkResult.therapeuticUnit}`, 14, 141);
-    doc.text(`Recommended Loading Dose: ${pkResult.loadingDoseMg} mg`, 14, 147);
+    doc.text(`Illustrative amount at midpoint: ${pkResult.loadingDoseMg} mg`, 14, 147);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
@@ -507,6 +513,14 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#0D1926] text-[#1E3A8A] dark:text-[#F8FAFC] pb-16 transition-colors">
+      {errors.length > 0 && <p role="alert" className="p-4 text-red-700">{errors.join(' ')} Correct the inputs to view results.</p>}
+      <details className="rounded-xl border p-4 mb-4 text-sm">
+        <summary className="cursor-pointer font-bold">Methods, evidence and limitations</summary>
+        <p className="mt-2">Use synthetic adult cases only. These teaching models have no demonstrated clinical validation. The reference band cannot determine safety or guide dosing. Sampling time and indication matter.</p>
+        <p>CKD-EPI 2021 estimates indexed GFR (mL/min/1.73 m²). Cockcroft–Gault estimates creatinine clearance (mL/min). A single result cannot diagnose chronic kidney disease. Estimates can be unreliable when creatinine is changing rapidly.</p>
+        <p>The chart sums linear one-compartment doses. Oral curves include bioavailability. Lithium and phenytoin are unavailable pending unit and nonlinear model validation.</p>
+        <a className="underline" href="https://doi.org/10.1056/NEJMoa2102953" target="_blank" rel="noreferrer">Inker et al. (2021)</a> · <a className="underline" href="https://doi.org/10.1159/000180580" target="_blank" rel="noreferrer">Cockcroft and Gault (1976)</a> · <a className="underline" href="https://kdigo.org/guidelines/ckd-evaluation-and-management/" target="_blank" rel="noreferrer">KDIGO CKD guideline</a>
+      </details>
       {/* 3-Step Guided Progress Header */}
       <div className="bg-white/90 dark:bg-[#13253A]/90 border-b border-[#E5DDD0] dark:border-[#1F3B5C] sticky top-0 z-30 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -623,10 +637,10 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
               84yo Female · Afib/HFrEF · Digoxin NTI
             </button>
             <button
-              onClick={() => handleLoadExample('phenytoin_saturable')}
+              disabled title="Nonlinear model unavailable"
               className="px-2.5 py-1 rounded-lg bg-[#EEF7EE]/40 hover:bg-[#EEF7EE]/60 text-xs font-medium text-[#1E3A8A] dark:text-[#F8FAFC] border border-[#CBE4CB] transition-colors cursor-pointer"
             >
-              42yo Male · Epilepsy · Phenytoin Non-Linear
+              Phenytoin model unavailable
             </button>
             <button
               onClick={() => handleLoadExample('paracetamol_hepatic')}
@@ -943,10 +957,10 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
               {/* 7 Core Validated NTI Starter Drugs */}
               <div>
                 <label className="block text-xs font-semibold text-[#4B6584] dark:text-[#94A3B8] mb-1.5">
-                  Core Validated NTI &amp; Clearance Agents
+                  Educational drug models
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {versionedDrugsData.drugs.map((d) => (
+                  {versionedDrugsData.drugs.filter(d => !d.saturable && d.therapeuticRange.unit !== 'mEq/L').map((d) => (
                     <button
                       key={d.id}
                       onClick={() => handleSelectDrug(d.id)}
@@ -974,7 +988,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                   <input
                     type="number"
                     min={0.01}
-                    step="5"
+                    step="any"
                     value={doseMg}
                     onChange={(e) => setDoseMg(Number(e.target.value))}
                     className="w-full px-3 py-2 text-sm rounded-xl border border-[#E5DDD0] dark:border-[#1F3B5C] bg-[#FAF7F2] dark:bg-[#0D1926] text-[#1E3A8A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-[#15803D] focus:outline-hidden font-mono"
@@ -1003,7 +1017,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                     Route of Administration
                   </label>
                   <select
-                    value={routeOverride}
+                    disabled value={routeOverride}
                     onChange={(e) => setRouteOverride(e.target.value as any)}
                     className="w-full px-3 py-2 text-sm rounded-xl border border-[#E5DDD0] dark:border-[#1F3B5C] bg-[#FAF7F2] dark:bg-[#0D1926] text-[#1E3A8A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-[#15803D] focus:outline-hidden"
                   >
@@ -1038,7 +1052,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                     Pharmacokinetic Model
                   </label>
                   <select
-                    value={modelOverride}
+                    disabled value={modelOverride}
                     onChange={(e) => setModelOverride(e.target.value as any)}
                     className="w-full px-3 py-2 text-sm rounded-xl border border-[#E5DDD0] dark:border-[#1F3B5C] bg-[#FAF7F2] dark:bg-[#0D1926] text-[#1E3A8A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-[#15803D] focus:outline-hidden"
                   >
@@ -1138,7 +1152,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
         )}
 
         {/* STEP 3: SIMULATION RESULTS, CURVES & TRIAGE MATRIX */}
-        {currentStep === 3 && (
+        {currentStep === 3 && errors.length === 0 && (
           <div className="space-y-6 animate-fade-in">
             {/* Action Bar Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-white dark:bg-[#13253A] rounded-2xl border border-[#E5DDD0] dark:border-[#1F3B5C] shadow-xs">
@@ -1174,7 +1188,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                 </button>
 
                 <button
-                  onClick={handleExportCSV}
+                  disabled={errors.length > 0} onClick={handleExportCSV}
                   className="px-3 py-1.5 rounded-full bg-[#FAF7F2] dark:bg-[#0D1926] border border-[#E5DDD0] dark:border-[#1F3B5C] text-xs font-semibold text-[#1E3A8A] dark:text-[#F8FAFC] hover:border-[#0F766E] transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">table_view</span>
@@ -1182,7 +1196,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                 </button>
 
                 <button
-                  onClick={handleExportPDF}
+                  disabled={errors.length > 0} onClick={handleExportPDF}
                   className="px-3.5 py-1.5 rounded-full bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
@@ -1232,7 +1246,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
 
                   {/* Shaded Therapeutic Window Area */}
                   {(() => {
-                    const maxPlotY = Math.max(30, pkResult.therapeuticTargetMax * 1.6);
+                    const maxPlotY = plotMax;
                     const yTop = 210 - (pkResult.therapeuticTargetMax / maxPlotY) * 190;
                     const yBottom = 210 - (pkResult.therapeuticTargetMin / maxPlotY) * 190;
                     const rectHeight = Math.max(4, yBottom - yTop);
@@ -1265,7 +1279,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
 
                   {/* Comparison Curve (if active) */}
                   {showComparison && compCurvePoints.length > 0 && (() => {
-                    const maxPlotY = Math.max(30, pkResult.therapeuticTargetMax * 1.6);
+                    const maxPlotY = plotMax;
                     const totalT = intervalHours * 4;
                     const pointsStr = compCurvePoints.map((p) => {
                       const px = 40 + (p.timeHours / totalT) * 640;
@@ -1285,7 +1299,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
 
                   {/* Primary Active Curve */}
                   {primaryCurvePoints.length > 0 && (() => {
-                    const maxPlotY = Math.max(30, pkResult.therapeuticTargetMax * 1.6);
+                    const maxPlotY = plotMax;
                     const totalT = intervalHours * 4;
                     const pointsStr = primaryCurvePoints.map((p) => {
                       const px = 40 + (p.timeHours / totalT) * 640;
@@ -1338,7 +1352,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                     <input
                       type="number"
                       value={compDoseMg}
-                      onChange={(e) => setCompDoseMg(Number(e.target.value))}
+                      onChange={(e) => setCompDoseMg(Math.max(0.001, Number(e.target.value)))}
                       className="w-full px-3 py-1.5 text-xs rounded-xl border border-[#CBE4CB] bg-white dark:bg-[#0D1926] font-mono"
                     />
                   </div>
@@ -1349,7 +1363,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                     <input
                       type="number"
                       value={compIntervalHours}
-                      onChange={(e) => setCompIntervalHours(Number(e.target.value))}
+                      onChange={(e) => setCompIntervalHours(Math.max(1, Math.min(96, Number(e.target.value))))}
                       className="w-full px-3 py-1.5 text-xs rounded-xl border border-[#CBE4CB] bg-white dark:bg-[#0D1926] font-mono"
                     />
                   </div>
@@ -1426,7 +1440,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-[#0D1926] border border-[#E5DDD0] dark:border-[#1F3B5C]">
-                    <span className="text-[10px] text-[#4B6584] dark:text-[#94A3B8] block">Recommended Loading Dose</span>
+                    <span className="text-[10px] text-[#4B6584] dark:text-[#94A3B8] block">Illustrative amount at midpoint</span>
                     <span className="text-base font-bold font-mono text-[#15803D]">
                       {pkResult.loadingDoseMg} <span className="text-xs font-normal">mg</span>
                     </span>

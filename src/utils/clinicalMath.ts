@@ -116,13 +116,13 @@ export function validateClinicalInputs(params: {
   if (isNaN(params.potassium) || params.potassium < 1.5 || params.potassium > 9.0) {
     errors.push('Serum potassium must be between 1.5 and 9.0 mEq/L.');
   } else if (params.potassium >= 5.5) {
-    warnings.push('Hyperkalemia alert (K+ ≥ 5.5 mEq/L). Contraindication for potassium-sparing diuretics, RAAS blockers, and cardiac glycoside toxicity.');
+    warnings.push('Elevated potassium. Review clinical context, kidney function and medicines affecting potassium.');
   } else if (params.potassium < 3.5) {
     warnings.push('Hypokalemia alert (K+ < 3.5 mEq/L). Markedly heightens myocardial sensitivity to digoxin toxicity and fatal arrhythmias.');
   }
 
   // Dose & Interval validation
-  if (isNaN(params.doseMg) || params.doseMg <= 0) {
+  if (!Number.isFinite(params.doseMg) || params.doseMg <= 0) {
     errors.push('Administered dose must be greater than 0 mg.');
   }
   if (isNaN(params.intervalHours) || params.intervalHours < 1 || params.intervalHours > 96) {
@@ -423,15 +423,15 @@ export function calculateDeterministicPK(params: {
   const crcl = cgResult.crcl;
 
   // 2. Fetch drug monograph
-  const drugEntry = versionedDrugsData.drugs.find((d) => d.id === drugId) || versionedDrugsData.drugs[0];
+  const drugEntry = versionedDrugsData.drugs.find((d) => d.id === drugId);
+  if (!drugEntry || drugEntry.saturable || drugEntry.therapeuticRange.unit === 'mEq/L') throw new RangeError('No supported linear model for this drug');
   const route = routeOverride || drugEntry.standardRoute;
 
   // 3. Select appropriate model
   let modelUsed: PKModelType = 'One-Compartment IV Bolus';
   if (modelOverride) {
     modelUsed = modelOverride;
-  } else if (drugEntry.saturable) {
-    modelUsed = 'Michaelis-Menten Saturable';
+
   } else if (route === 'IV Infusion') {
     modelUsed = 'One-Compartment IV Infusion';
   } else if (route === 'Oral') {
@@ -489,15 +489,19 @@ export function calculateDeterministicPK(params: {
     cMinSS = cMaxSS * Math.exp(-ke * (intervalHours - tInf));
   } else if (modelUsed === 'First-Order Oral Absorption') {
     // Oral steady-state with first-order absorption
-    if (Math.abs(ka - ke) < 0.001) {
-      cMaxSS = (F * doseMg / vdLiters) * accumulationR;
-      cMinSS = cMaxSS * Math.exp(-ke * intervalHours);
+    if (Math.abs(ka - ke) <= 1e-7 * ke) {
+      // Limit of the repeated oral dose sum as ka approaches ke.
+      const carry = intervalHours / Math.expm1(ke * intervalHours);
+      const peakTime = 1 / ke - carry;
+      const factor = F * doseMg * ke * accumulationR / vdLiters;
+      cMaxSS = factor * (peakTime + carry) * Math.exp(-ke * peakTime);
+      cMinSS = factor * carry;
     } else {
       // Time to peak steady-state tmax,ss
       const tMaxSS = Math.log(
         (ka * (1 - Math.exp(-ke * intervalHours))) / (ke * (1 - Math.exp(-ka * intervalHours)))
       ) / (ka - ke);
-      const safeTMax = Math.max(0.2, isNaN(tMaxSS) ? 1.5 : tMaxSS);
+      const safeTMax = Math.max(0, Math.min(intervalHours, tMaxSS));
 
       cMaxSS = (F * doseMg * ka / (vdLiters * (ka - ke))) * (
         (Math.exp(-ke * safeTMax) / (1 - Math.exp(-ke * intervalHours))) -
@@ -508,22 +512,15 @@ export function calculateDeterministicPK(params: {
         (Math.exp(-ka * intervalHours) / (1 - Math.exp(-ka * intervalHours)))
       );
     }
-  } else if (modelUsed === 'Michaelis-Menten Saturable') {
-    // Phenytoin saturable kinetics
-    const vmax = drugEntry.saturableKinetics?.vmaxMgPerKgPerDay ? drugEntry.saturableKinetics.vmaxMgPerKgPerDay * weightKg : 7.0 * weightKg;
-    const km = drugEntry.saturableKinetics?.kmMcgPerMl || 4.0;
-    const dailyDose = doseMg * (24 / intervalHours);
-
-    if (dailyDose >= vmax) {
-      cAvgSS = 99.9; // Saturation runaway warning
-      cMaxSS = 110.0;
-      cMinSS = 90.0;
-    } else {
-      cAvgSS = (km * dailyDose) / (vmax - dailyDose);
-      cMaxSS = cAvgSS * 1.25;
-      cMinSS = cAvgSS * 0.80;
-    }
+  } else {
+    throw new RangeError('Nonlinear kinetics require a separately validated model');
   }
+
+  // Dose in mg divided by volume in L yields mg/L (= mcg/mL).
+  const scale = drugEntry.therapeuticRange.unit === 'ng/mL' ? 1000 : 1;
+  cMaxSS *= scale;
+  cMinSS *= scale;
+  cAvgSS *= scale;
 
   // AUC for one dosing interval tau: AUC_tau = Dose * F / CL
   const aucTau = Number(((doseMg * F) / totalCL).toFixed(1));
@@ -536,10 +533,10 @@ export function calculateDeterministicPK(params: {
 
   // Loading dose calculation to reach target midpoint
   const targetMidpoint = (targetMin + targetMax) / 2;
-  const loadingDoseMg = Number(((targetMidpoint * vdLiters) / F).toFixed(0));
+  const loadingDoseMg = Number(((targetMidpoint * vdLiters) / (F * scale)).toFixed(4));
 
   // Safety findings and ceiling violations
-  const safetyCeilingExceeded = cMaxSS > upperSafetyCeiling || (modelUsed === 'Michaelis-Menten Saturable' && cAvgSS > upperSafetyCeiling);
+  const safetyCeilingExceeded = cMaxSS > upperSafetyCeiling;
   const subtherapeuticAlert = cMinSS < targetMin * 0.7;
 
   // Renal & Hepatic guidance
@@ -556,9 +553,9 @@ export function calculateDeterministicPK(params: {
   // Safety finding text
   let safetyFinding = `Target range ${targetMin}–${targetMax} ${targetUnit}. Calculated Cmax,ss: ${cMaxSS.toFixed(2)} ${targetUnit}, Cmin,ss: ${cMinSS.toFixed(2)} ${targetUnit}.`;
   if (safetyCeilingExceeded) {
-    safetyFinding = `CRITICAL ALERT: Upper safety ceiling (${upperSafetyCeiling} ${targetUnit}) exceeded! Predicted peak Css ${cMaxSS.toFixed(2)} ${targetUnit} poses severe toxicity risk. ${renalNote}`;
+    safetyFinding = `Illustrative upper reference (${upperSafetyCeiling} ${targetUnit}) exceeded! Predicted peak Css ${cMaxSS.toFixed(2)} ${targetUnit} requires interpretation with sampling time and indication. ${renalNote}`;
   } else if (subtherapeuticAlert) {
-    safetyFinding = `CAUTION: Subtherapeutic trough alert. Predicted trough Css ${cMinSS.toFixed(2)} ${targetUnit} is below therapeutic threshold (${targetMin} ${targetUnit}).`;
+    safetyFinding = `Illustrative comparison only. Predicted trough Css ${cMinSS.toFixed(2)} ${targetUnit} is below the reference value (${targetMin} ${targetUnit}).`;
   }
 
   return {
@@ -661,9 +658,9 @@ export function evaluateDecisionSupportMatrix(params: {
 
   // 1. Renal Function Score
   if (egfr < 15 || crcl < 15) {
-    factors.push({ category: 'Renal', description: 'End-Stage Kidney Disease (eGFR/CrCl < 15 mL/min)', points: 4 });
+    factors.push({ category: 'Renal', description: 'Very low renal estimate (eGFR or CrCl below 15 in respective units)', points: 4 });
   } else if (egfr < 30 || crcl < 30) {
-    factors.push({ category: 'Renal', description: 'Severe CKD Stage 4 (eGFR/CrCl 15–29 mL/min)', points: 3 });
+    factors.push({ category: 'Renal', description: 'Low renal estimate (eGFR or CrCl 15–29 in respective units)', points: 3 });
   } else if (egfr < 45 || crcl < 45) {
     factors.push({ category: 'Renal', description: 'Moderate-to-Severe CKD Stage 3b (eGFR/CrCl 30–44 mL/min)', points: 2 });
   } else if (egfr < 60 || crcl < 60) {
@@ -777,9 +774,12 @@ export function generatePKConcentrationCurve(
   route: string,
   ka: number = 1.2,
   infusionTimeHours: number = 1.0,
-  cycles: number = 4
+  cycles: number = 4,
+  bioavailability = 1,
+  unitScale = 1
 ): { timeHours: number; concentration: number }[] {
   const points: { timeHours: number; concentration: number }[] = [];
+  if (![doseMg, vdLiters, keHourInv, intervalHours, cycles, unitScale].every(n => Number.isFinite(n) && n > 0) || cycles > 400) return [];
   const totalTime = intervalHours * cycles;
   const numSteps = 140;
 
@@ -796,7 +796,7 @@ export function generatePKConcentrationCurve(
         if (route === 'IV Bolus') {
           totalConc += (doseMg / vdLiters) * Math.exp(-keHourInv * tSinceDose);
         } else if (route === 'IV Infusion') {
-          const tInf = Math.min(intervalHours, infusionTimeHours);
+          const tInf = Math.max(0.25, Math.min(intervalHours, infusionTimeHours));
           const rInf = doseMg / tInf;
           const cl = keHourInv * vdLiters;
           if (tSinceDose <= tInf) {
@@ -806,19 +806,18 @@ export function generatePKConcentrationCurve(
           }
         } else {
           // Oral first-order
-          if (Math.abs(ka - keHourInv) > 0.001) {
-            const conc = (doseMg * ka / (vdLiters * (ka - keHourInv))) * (Math.exp(-keHourInv * tSinceDose) - Math.exp(-ka * tSinceDose));
-            if (conc > 0) totalConc += conc;
-          } else {
-            totalConc += (doseMg / vdLiters) * Math.exp(-keHourInv * tSinceDose);
-          }
+          // Stable difference of exponentials, including equal rate constants.
+          const gap = Math.abs(ka - keHourInv);
+          const integral = gap === 0 ? tSinceDose : -Math.expm1(-gap * tSinceDose) / gap;
+          totalConc += bioavailability * doseMg * ka / vdLiters *
+            Math.exp(-Math.min(ka, keHourInv) * tSinceDose) * integral;
         }
       }
     }
 
     points.push({
       timeHours: Number(t.toFixed(1)),
-      concentration: Number(totalConc.toFixed(2))
+      concentration: Number((totalConc * unitScale).toFixed(5))
     });
   }
 

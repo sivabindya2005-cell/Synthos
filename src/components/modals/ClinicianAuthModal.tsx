@@ -53,7 +53,9 @@ export const ClinicianAuthModal: React.FC = () => {
     } catch (err: any) {
       console.error('Google Sign-In Error:', err);
       let msg = err.message || 'Google sign-in could not be completed.';
-      if (err.code === 'auth/popup-blocked') {
+      if (err.code === 'auth/unauthorized-domain') {
+        msg = 'Google sign-in is unavailable on this host. The project owner must authorize ' + location.hostname + ' in Firebase Authentication.';
+      } else if (err.code === 'auth/popup-blocked') {
         msg = 'Sign-in popup was blocked by your browser. Please allow popups or sign in with your Username below.';
       } else if (err.code === 'auth/popup-closed-by-user') {
         msg = 'Sign-in window was closed before completion. Please try again or use Username sign-in.';
@@ -652,7 +654,7 @@ export const ClinicianAuthModal: React.FC = () => {
               {/* 1-Click Verified Role Access */}
               <div className="space-y-1.5">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-mono text-center">
-                  Instant Verified Clinical Demo Access
+                  Demo only · fictional account
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -667,17 +669,7 @@ export const ClinicianAuthModal: React.FC = () => {
                     <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Dr. Elena Ramos</div>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => enableDemoAuth('admin')}
-                    className="p-2 rounded-xl bg-[#0B1528] hover:bg-[#07111E] text-white border border-cyan-500/40 text-left transition-all hover:scale-[1.01] cursor-pointer shadow-xs"
-                  >
-                    <div className="flex items-center gap-1.5 text-cyan-400 text-xs font-bold">
-                      <span className="material-symbols-outlined text-[15px]">verified_user</span>
-                      <span>@sivasyam</span>
-                    </div>
-                    <div className="text-[10px] text-slate-300 truncate">Master Administrator</div>
-                  </button>
+                  
                 </div>
               </div>
 

@@ -637,8 +637,8 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
             >
               <option value="metformin">Metformin HCl (Biguanide Antidiabetic - Renal Excretion)</option>
               <option value="empagliflozin">Empagliflozin (SGLT2 Inhibitor - Cardiorenal Protection)</option>
-              <option value="lisinopril">Lisinopril (ACE Inhibitor - Intraglomerular Hemodynamics)</option>
-              <option value="warfarin">Warfarin Sodium (VKA Anticoagulant - CYP2C9 Genotype)</option>
+              <option disabled value="lisinopril">Model unavailable · Lisinopril (ACE Inhibitor - Intraglomerular Hemodynamics)</option>
+              <option disabled value="warfarin">Model unavailable · Warfarin Sodium (VKA Anticoagulant - CYP2C9 Genotype)</option>
             </select>
           </div>
 

@@ -11,28 +11,22 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // Only custom claims issued by a trusted Firebase Admin SDK may grant privileges.
     function isAdmin() {
-      return isSignedIn() && (
-        request.auth.token.email == 'sivasyam05@gmail.com' ||
-        (request.auth.token.role != null && request.auth.token.role == 'admin') ||
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
-      );
+      return isSignedIn() && request.auth.token.get('role', 'user') == 'admin';
     }
 
     function isReviewer() {
-      return isSignedIn() && (
-        isAdmin() ||
-        (request.auth.token.role != null && request.auth.token.role == 'reviewer') ||
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'reviewer')
-      );
+      return isSignedIn() && request.auth.token.get('role', 'user') in ['admin', 'reviewer'];
     }
 
-    // USERS COLLECTION
-    // Users can read/write their own user record; admins can view all users for auditing
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.keys().hasAll(['email', 'createdAt']);
-      allow update: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.role == 'user'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt is string;
       allow delete: if isOwner(userId) || isAdmin();
     }
 
@@ -44,7 +38,8 @@ service cloud.firestore {
         request.resource.data.ownerUid == request.auth.uid &&
         request.resource.data.caseId is string &&
         request.resource.data.engineVersion is string;
-      allow update: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow update: if isOwner(resource.data.ownerUid)
+        && request.resource.data.ownerUid == resource.data.ownerUid;
       allow delete: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
@@ -60,7 +55,8 @@ service cloud.firestore {
     match /feedback/{feedbackId} {
       allow create: if isSignedIn() && request.resource.data.authorUid == request.auth.uid;
       allow read: if isSignedIn() && (resource.data.authorUid == request.auth.uid || isReviewer());
-      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+      allow update: if isOwner(resource.data.authorUid) && request.resource.data.authorUid == resource.data.authorUid;
+      allow delete: if isAdmin() || isOwner(resource.data.authorUid);
     }
 
     // AUDIT LOGS COLLECTION

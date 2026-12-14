@@ -213,8 +213,11 @@ function requireAdmin(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-// Initialize Gemini Client
-const ai = new GoogleGenAI();
+// Keep local calculations and the UI available without AI credentials.
+let ai: GoogleGenAI | undefined;
+function getAI() {
+  return ai ??= new GoogleGenAI();
+}
 
 // In-memory clinical search query cache (TTL 30 minutes)
 interface CachedSearchResult {
@@ -234,14 +237,11 @@ app.post('/api/clinical-search', async (req: Request, res: Response) => {
       return;
     }
 
-    const cleanQuery = query.trim();
-    const cacheKey = `${cleanQuery.toLowerCase()}_${patientContext?.egfr || 'none'}`;
-    const cached = searchCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-      res.json({ ...cached.data, cached: true });
+    if (!process.env.GEMINI_API_KEY && !process.env.GOOGLE_API_KEY && !process.env.GOOGLE_GENAI_USE_VERTEXAI) {
+      res.status(503).json({ error: 'AI search is not configured. Use the medical search links below.' });
       return;
     }
-
+    const cleanQuery = query.trim();
     const clinicalSystemInstruction = `You are SYNTHOS Clinical Intelligence, an authoritative pharmacotherapy search and evidence clarification assistant for clinical pharmacists (PharmDs), physicians, Medical Science Liaisons (MSLs), and pharmacology researchers.
 Your mission is to provide up-to-date, real-time medical evidence, guideline updates (e.g. latest KDIGO, ADA, ACC/AHA, CPIC, FDA Boxed Warnings, UpToDate-style summaries, and landmark clinical trials).
 
@@ -261,14 +261,22 @@ STRICT RULES:
       userPrompt += `\nSubject Drug: ${drugName}`;
     }
     if (patientContext) {
-      userPrompt += `\nPatient Clearance Context: eGFR ${patientContext.egfr || 'N/A'} mL/min/1.73m², Serum Creatinine ${patientContext.scr || 'N/A'} mg/dL, Pharmacogenomics/CYP: ${patientContext.cypStatus || 'N/A'}`;
+      userPrompt += `\nPatient Clearance Context: eGFR ${patientContext.egfr ?? 'N/A'} mL/min/1.73m², Serum Creatinine ${patientContext.scr ?? 'N/A'} mg/dL, Pharmacogenomics/CYP: ${patientContext.cypStatus || 'N/A'}`;
       if (Array.isArray(patientContext.medications) && patientContext.medications.length > 0) {
         userPrompt += `\nConcurrent Regimen: ${patientContext.medications.join(', ')}`;
       }
     }
     userPrompt += `\n\nPlease search for recent medical evidence, guidelines, clinical trials, or drug safety alerts, and provide an evidence-grounded summary.`;
 
-    const response = await ai.models.generateContent({
+    // Include every input sent to Gemini without retaining raw prompts as keys.
+    const cacheKey = crypto.createHash('sha256').update(userPrompt).digest('hex');
+    const cached = searchCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+      res.json({ ...cached.data, cached: true });
+      return;
+    }
+
+    const response = await getAI().models.generateContent({
       model: 'gemini-3.8-flash',
       contents: userPrompt,
       config: {
@@ -297,14 +305,17 @@ STRICT RULES:
       timestamp: new Date().toISOString(),
     };
 
-    // Store in cache
+    if (searchCache.size >= 256) {
+      const oldest = searchCache.keys().next().value;
+      if (oldest !== undefined) searchCache.delete(oldest);
+    }
     searchCache.set(cacheKey, { data: resultData, timestamp: Date.now() });
 
     res.json(resultData);
   } catch (error: any) {
     console.error('Error during clinical search grounding:', error);
     res.status(500).json({
-      error: error.message || 'Failed to execute clinical search grounding',
+      error: 'Failed to execute clinical search grounding',
       fallbackMessage: 'Clinical search service is temporarily unavailable. Please use the free medical search engine links below.',
     });
   }
@@ -350,7 +361,7 @@ app.post('/api/clinical-explain', async (req: Request, res: Response) => {
         error: 'Daily AI explanation quota reached (120 calls/day). Please rely on deterministic calculations.',
         fallback: {
           summary: `Deterministic analysis complete for ${pkResult?.drugGenericName || 'drug'}. Review calculated pharmacokinetic parameters and local clinical protocols.`,
-          riskTierRationale: `Tier based on calculated organ clearances (eGFR ${patientProfile?.egfr || 'N/A'}, CrCl ${patientProfile?.crcl || 'N/A'}).`,
+          riskTierRationale: `Tier based on calculated organ clearances (eGFR ${patientProfile?.egfr ?? 'N/A'}, CrCl ${patientProfile?.crcl ?? 'N/A'}).`,
           counsellingPoints: ['Verify trough concentration prior to subsequent dosing.', 'Monitor renal profile and electrolytes.'],
           disclaimer: 'Educational clinical decision support only. Not a substitute for clinical judgment.'
         }
@@ -375,9 +386,9 @@ STRICT GUARDRAILS:
     const userPrompt = `Interpret this deterministic pharmacokinetic simulation:
 - Drug: ${pkResult.drugGenericName} (${pkResult.doseMg || 'N/A'} mg every ${pkResult.intervalHours || 'N/A'} hours, route: ${pkResult.route || 'Standard'})
 - Model Used: ${pkResult.modelUsed || 'One-Compartment'}
-- Organ Clearances: eGFR ${patientProfile?.egfr || pkResult.egfr || 'N/A'} mL/min/1.73m², CrCl ${patientProfile?.crcl || 'N/A'} mL/min, SCr ${patientProfile?.scr || 'N/A'} mg/dL, Hepatic Status: ${patientProfile?.hepaticStatus || 'Normal'}
+- Organ Clearances: eGFR ${patientProfile?.egfr ?? pkResult.egfr ?? 'N/A'} mL/min/1.73m², CrCl ${patientProfile?.crcl ?? 'N/A'} mL/min, SCr ${patientProfile?.scr ?? 'N/A'} mg/dL, Hepatic Status: ${patientProfile?.hepaticStatus || 'Normal'}
 - Calculated Half-Life: ${pkResult.halfLifeHours} hours (${pkResult.halfLifeChangeFactor}x baseline)
-- Steady-State Peak (Cmax,ss): ${pkResult.peakSteadyStateCss} ${pkResult.therapeuticUnit || 'mcg/mL'} (Therapeutic Target: ${pkResult.therapeuticTargetMin || 'N/A'}–${pkResult.therapeuticTargetMax || 'N/A'} ${pkResult.therapeuticUnit || 'mcg/mL'})
+- Steady-State Peak (Cmax,ss): ${pkResult.peakSteadyStateCss} ${pkResult.therapeuticUnit || 'mcg/mL'} (Therapeutic Target: ${pkResult.therapeuticTargetMin ?? 'N/A'}–${pkResult.therapeuticTargetMax ?? 'N/A'} ${pkResult.therapeuticUnit || 'mcg/mL'})
 - Steady-State Trough (Cmin,ss): ${pkResult.troughSteadyStateCss} ${pkResult.therapeuticUnit || 'mcg/mL'}
 - Safety Ceiling Exceeded: ${pkResult.safetyCeilingExceeded ? 'YES - EXCEEDED' : 'NO - SAFE'}
 - Triage Risk Tier: ${triageResult?.tier || 'Moderate'} (Score: ${triageResult?.score || 0})
@@ -386,7 +397,7 @@ STRICT GUARDRAILS:
 
 Respond in strict JSON with the required fields.`;
 
-    const response = await ai.models.generateContent({
+    const response = await getAI().models.generateContent({
       model: 'gemini-3.8-flash',
       contents: userPrompt,
       config: {
@@ -445,7 +456,7 @@ Respond in strict JSON with the required fields.`;
       success: false,
       fallback: true,
       data: {
-        summary: 'Deterministic pharmacokinetic calculations verified successfully. AI explanation service temporarily offline.',
+        summary: 'AI explanation unavailable. Review the calculated results independently.',
         riskTierRationale: 'Calculated from deterministic organ clearance thresholds and drug monograph guidelines.',
         counsellingPoints: [
           'Verify patient clearance trajectory with serial serum creatinine and eGFR.',

@@ -22,7 +22,7 @@ import {
   UserRole
 } from '../firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { setAdminSessionToken, logoutAdmin } from '../utils/simulationStorage';
+import { logoutAdmin } from '../utils/simulationStorage';
 
 export interface ClinicianProfile {
   uid?: string;
@@ -127,36 +127,45 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
-  // Synchronize Firebase auth state
+  const [syncError, setSyncError] = useState(false);
+  const [trustedRole, setTrustedRole] = useState<UserRole>('user');
   useEffect(() => {
+    let generation = 0;
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      const session = ++generation;
       setCurrentUser(user);
-      if (user) {
-        setIsGuest(false);
-        setDemoAuth(null);
-        try {
-          localStorage.removeItem('synthos_guest_mode');
-          localStorage.removeItem('synthos_demo_session');
-          let userProf = await getUserProfile(user.uid);
-          if (!userProf) {
-            userProf = await ensureUserProfile(user);
-          }
-          setProfile(userProf);
-          if (userProf?.disclaimerAccepted) {
-            setLocalDisclaimerAccepted(true);
-            localStorage.setItem('synthos_disclaimer_accepted', 'true');
-          }
-          if (user.email?.toLowerCase() === 'sivasyam05@gmail.com' || userProf?.role === 'admin') {
-            setAdminSessionToken('sivasyam05@gmail.com');
-          }
-        } catch (e) {
-          console.error('Error fetching user profile:', e);
-        }
-      } else {
-        setProfile(null);
-      }
+      setProfile(null);
+      setSavedCases([]);
+      setTrustedRole('user');
+      setSyncError(false);
+      if (!user) return;
+      setIsGuest(false);
+      setDemoAuth(null);
+      try {
+        localStorage.removeItem('synthos_guest_mode');
+        localStorage.removeItem('synthos_demo_session');
+      } catch { /* storage may be blocked */ }
+      const timer = setTimeout(() => {
+        if (session === generation) setSyncError(true);
+      }, 10000);
+      try {
+        const [data, token] = await Promise.all([
+          user.providerData.some(p => p.providerId === 'google.com')
+            ? ensureUserProfile(user) : getUserProfile(user.uid),
+          user.getIdTokenResult()
+        ]);
+        if (session !== generation) return;
+        const role = token.claims.role;
+        setTrustedRole(role === 'admin' || role === 'reviewer' ? role : 'user');
+        if (!data) return;
+        setProfile(data);
+        setSyncError(false);
+        if (data.disclaimerAccepted) setLocalDisclaimerAccepted(true);
+      } catch {
+        if (session === generation) setSyncError(true);
+      } finally { clearTimeout(timer); }
     });
-    return () => unsubscribe();
+    return () => { generation++; unsubscribe(); };
   }, []);
 
   const enableGuestMode = () => {
@@ -175,13 +184,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const enableDemoAuth = (targetRole: 'admin' | 'user' = 'admin') => {
-    const isTargetAdmin = targetRole === 'admin';
+  const enableDemoAuth = () => {
     const demo = {
-      uid: isTargetAdmin ? 'admin-siva-master' : 'clinician-elena-pharmd',
-      email: isTargetAdmin ? 'sivasyam05@gmail.com' : 'elena.ramos@synthos-cds.org',
-      displayName: isTargetAdmin ? 'Dr. Siva Syam' : 'Dr. Elena Ramos, PharmD',
-      role: isTargetAdmin ? ('admin' as UserRole) : ('user' as UserRole)
+      uid: 'clinician-elena-pharmd',
+      email: 'elena.ramos@synthos-cds.org',
+      displayName: 'Dr. Elena Ramos, PharmD',
+      role: 'user' as const
     };
     setDemoAuth(demo);
     setIsGuest(false);
@@ -190,9 +198,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       localStorage.setItem('synthos_demo_session', JSON.stringify(demo));
       localStorage.removeItem('synthos_guest_mode');
       localStorage.setItem('synthos_disclaimer_accepted', 'true');
-      if (isTargetAdmin) {
-        setAdminSessionToken('sivasyam05@gmail.com');
-      }
     } catch {
       // ignore
     }
@@ -218,9 +223,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const signInGoogle = async () => {
-    const user = await fbSignInWithGoogle();
-    const userProf = await getUserProfile(user.uid);
-    setProfile(userProf);
+    await fbSignInWithGoogle();
     setIsAuthModalOpen(false);
     if (pendingAction) {
       pendingAction();
@@ -229,23 +232,25 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   // Saved Cases & Personalized State
+  const [casesError, setCasesError] = useState(false);
   const [savedCases, setSavedCases] = useState<AnonymousCaseRecord[]>([]);
   const [isLoadingSavedCases, setIsLoadingSavedCases] = useState<boolean>(false);
   const [isPersonalizedModalOpen, setIsPersonalizedModalOpen] = useState<boolean>(false);
 
   // Fetch saved cases for current user
   const refreshSavedCases = useCallback(async () => {
-    const targetUid = currentUser?.uid || demoAuth?.uid;
+    const targetUid = currentUser?.uid;
     if (!targetUid || isGuest) {
       setSavedCases([]);
       return;
     }
+    setCasesError(false);
     setIsLoadingSavedCases(true);
     try {
       const cases = await fbGetUserSavedCases(targetUid);
-      setSavedCases(cases);
+      if (auth.currentUser?.uid === targetUid) setSavedCases(cases);
     } catch (err) {
-      console.warn('Deferred loading saved cases:', err);
+      if (auth.currentUser?.uid === targetUid) setCasesError(true);
     } finally {
       setIsLoadingSavedCases(false);
     }
@@ -297,7 +302,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const saveCaseRecord = async (
     caseRecord: Omit<AnonymousCaseRecord, 'ownerUid' | 'timestamp'>
   ): Promise<string> => {
-    const targetUid = currentUser?.uid || demoAuth?.uid;
+    const targetUid = currentUser?.uid;
     if (!targetUid) {
       throw new Error('Please sign in or create an account to save personalized cases.');
     }
@@ -307,7 +312,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const deleteSavedCase = async (caseId: string) => {
-    const targetUid = currentUser?.uid || demoAuth?.uid;
+    const targetUid = currentUser?.uid;
     if (!targetUid) return;
     await fbDeleteSimulationCase(caseId, targetUid);
     await refreshSavedCases();
@@ -362,7 +367,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const uid = currentUser?.uid || demoAuth?.uid;
     if (!uid) return;
     const confirmDelete = window.confirm(
-      'Are you sure you want to permanently delete your account and all associated cases and audit logs? This action is irreversible.'
+      'Are you sure you want to permanently delete your account and saved cases and feedback? Audit logs are retained. This action is irreversible.'
     );
     if (!confirmDelete) return;
 
@@ -370,7 +375,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       await deleteUserAccountAndData(currentUser.uid);
     }
     await signOut();
-    alert('Your account and all associated data have been permanently deleted.');
+    alert('Account deletion completed. Audit logs are retained.');
   };
 
   const openAuthModal = (onSuccessCallback?: () => void) => {
@@ -401,11 +406,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const userRole: UserRole =
-    profile?.role ||
-    demoAuth?.role ||
-    (currentUser?.email?.toLowerCase() === 'sivasyam05@gmail.com' ? 'admin' : 'user');
-
+  const userRole: UserRole = currentUser ? trustedRole : 'user';
   const isAuthenticated = !!currentUser || !!demoAuth;
 
   const clinician: ClinicianProfile = {
@@ -422,7 +423,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         ? 'Master Administrator'
         : userRole === 'reviewer'
         ? 'Clinical Reviewer'
-        : 'PharmD, BCPS'),
+        : 'Unverified'),
     role: userRole,
     email:
       currentUser?.email ||
@@ -432,7 +433,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       profile?.institution ||
       (userRole === 'admin'
         ? 'Department of Clinical Pharmacotherapy'
-        : 'Clinical Practice Group'),
+        : 'Not provided'),
     isGuest,
     disclaimerAccepted:
       profile?.disclaimerAccepted ||
@@ -478,6 +479,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         closePersonalizedModal
       }}
     >
+      {currentUser && (syncError || casesError) && (
+        <div role="alert" className="fixed bottom-4 left-4 z-[9999] max-w-sm rounded-xl bg-amber-100 p-4 text-sm text-amber-950">
+          Signed in. {syncError ? 'Profile sync is unconfirmed.' : 'Saved cases could not load.'} Check your connection and Firebase configuration.
+          <button className="ml-2 underline" onClick={() => location.reload()}>Reload</button>
+        </div>
+      )}
       {children}
     </AuthContext.Provider>
   );

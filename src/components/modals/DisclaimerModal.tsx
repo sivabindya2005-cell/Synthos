@@ -60,13 +60,13 @@ export const DisclaimerModal: React.FC = () => {
                 <strong>Deterministic Math:</strong> All calculations (Cockcroft-Gault, CKD-EPI 2021, one-compartment half-life prolongation, steady-state peaks) are generated deterministically by algorithmic equations, not generative AI.
               </li>
               <li>
-                <strong>AI Role:</strong> AI features are strictly limited to plain-language evidence synthesis and clinical guideline clarification grounded in verified medical literature.
+                <strong>AI Role:</strong> AI summaries may include errors. Check each claim against the original source.
               </li>
             </ul>
           </div>
 
           <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-            Regulatory Classification: FDA Non-Device CDS (21 U.S.C. 360j(o)(1)(E)) &amp; HIPAA Safe Harbor (45 CFR § 164.514).
+            Educational prototype. Clinical validation and regulatory compliance have not been established. Use synthetic data only.
           </div>
         </div>
 

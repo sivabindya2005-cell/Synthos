@@ -13,6 +13,7 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore,
+  increment,
   doc,
   getDoc,
   setDoc,
@@ -124,16 +125,7 @@ export interface ClinicianFeedbackEntry {
 
 export async function signInWithGoogle(): Promise<FirebaseUser> {
   const result = await signInWithPopup(auth, googleProvider);
-  try {
-    await ensureUserProfile(result.user);
-  } catch (e) {
-    console.warn('ensureUserProfile deferred during Google sign-in:', e);
-  }
-  try {
-    await logAuditEvent(result.user.uid, 'AUTH_LOGIN', 'Signed in via Google OAuth');
-  } catch (e) {
-    console.warn('logAuditEvent deferred:', e);
-  }
+  void logAuditEvent(result.user.uid, 'AUTH_LOGIN', 'Signed in via Google OAuth');
   return result.user;
 }
 
@@ -282,10 +274,7 @@ export async function ensureUserProfile(
     institution?: string;
   }
 ): Promise<SynthosUserProfile> {
-  // Check if admin by email
-  const isAdminEmail = user.email?.toLowerCase() === 'sivasyam05@gmail.com';
-  const role: UserRole = isAdminEmail ? 'admin' : 'user';
-
+  const role: UserRole = 'user';
   const inferredUsername =
     initialData?.username ||
     (user.email && user.email.endsWith('@synthos.app')
@@ -301,8 +290,8 @@ export async function ensureUserProfile(
       initialData?.displayName ||
       user.displayName ||
       (inferredUsername ? `@${inferredUsername}` : 'Clinician'),
-    credentials: initialData?.credentials || 'Clinical Pharmacist',
-    institution: initialData?.institution || 'Clinical Practice Group',
+    credentials: initialData?.credentials || 'Unverified',
+    institution: initialData?.institution || 'Not provided',
     role,
     isGuest: false,
     disclaimerAccepted: false,
@@ -329,7 +318,7 @@ export async function ensureUserProfile(
         displayName: existing.displayName || defaultProfile.displayName,
         credentials: existing.credentials || defaultProfile.credentials,
         institution: existing.institution || defaultProfile.institution,
-        role: isAdminEmail ? 'admin' : existing.role || 'user',
+        role,
         lastLoginAt: new Date().toISOString()
       };
       await setDoc(userRef, updated, { merge: true });
@@ -337,7 +326,7 @@ export async function ensureUserProfile(
     }
   } catch (err) {
     console.warn('Firestore profile synchronization deferred (operating in resilient session mode):', err);
-    return defaultProfile;
+    throw err;
   }
 }
 
@@ -402,11 +391,7 @@ export async function saveSimulationCase(
   // Increment user savedCaseCount in profile
   try {
     const userRef = doc(db, 'users', uid);
-    const snap = await getDoc(userRef);
-    if (snap.exists()) {
-      const curCount = snap.data().savedCaseCount || 0;
-      await setDoc(userRef, { savedCaseCount: curCount + 1 }, { merge: true });
-    }
+    await setDoc(userRef, { savedCaseCount: increment(1) }, { merge: true });
   } catch {
     // non-blocking
   }
@@ -436,8 +421,7 @@ export async function getUserSavedCases(uid: string): Promise<AnonymousCaseRecor
       ...d.data()
     })) as AnonymousCaseRecord[];
   } catch (err) {
-    console.error('Error loading saved cases:', err);
-    return [];
+    throw err;
   }
 }
 
@@ -517,7 +501,7 @@ export async function exportUserDataDossier(userId: string): Promise<any> {
   const dossier = {
     platform: 'SYNTHOS Clinical Precision Engine',
     exportGeneratedAt: new Date().toISOString(),
-    privacyNotice: 'HIPAA Safe Harbor De-Identified Research Store',
+    privacyNotice: 'Contains account information. Keep this export private.',
     userProfile: profile,
     savedCases: cases,
     auditTrail: auditLogs
@@ -528,17 +512,18 @@ export async function exportUserDataDossier(userId: string): Promise<any> {
 }
 
 export async function deleteUserAccountAndData(userId: string): Promise<void> {
+  if (!auth.currentUser || auth.currentUser.uid !== userId) throw new Error('Sign in again.');
+  const token = await auth.currentUser.getIdTokenResult();
+  if (Date.now() - Date.parse(token.authTime) > 240000) throw new Error('Sign in again before deleting your account.');
   // 1. Delete all user's cases
   const casesQuery = query(collection(db, 'cases'), where('ownerUid', '==', userId));
   const casesSnap = await getDocs(casesQuery);
   const deleteCasePromises = casesSnap.docs.map((d) => deleteDoc(d.ref));
   await Promise.all(deleteCasePromises);
 
-  // 2. Delete all user's audit logs
-  const logsQuery = query(collection(db, 'auditLogs'), where('userId', '==', userId));
-  const logsSnap = await getDocs(logsQuery);
-  const deleteLogPromises = logsSnap.docs.map((d) => deleteDoc(d.ref));
-  await Promise.all(deleteLogPromises);
+  // Audit logs are append-only under the deployed rules.
+  const feedback = await getDocs(query(collection(db, 'feedback'), where('authorUid', '==', userId)));
+  await Promise.all(feedback.docs.map(d => deleteDoc(d.ref)));
 
   // 3. Delete user profile doc
   await deleteDoc(doc(db, 'users', userId));
