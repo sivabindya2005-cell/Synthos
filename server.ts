@@ -18,8 +18,6 @@ const cliPort = portArgIndex !== -1 ? Number(process.argv[portArgIndex + 1]) : n
 const isProduction = process.env.NODE_ENV === 'production' || (!cliPort && fs.existsSync(path.resolve(__dirname, 'dist', 'index.html')));
 const port = cliPort || Number(process.env.PORT || 3000);
 
-app.use(express.json({ limit: '1mb' }));
-
 // Security Headers Middleware
 app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -32,6 +30,28 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   );
   next();
 });
+
+// This static review has no patient-data API. Never fall through to the SPA.
+app.use('/kidney-review', (req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Content-Security-Policy',
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    res.sendStatus(405);
+    return;
+  }
+  if (req.originalUrl.includes('?')) {
+    res.status(400).send('Open the review without URL parameters.');
+    return;
+  }
+  next();
+}, express.static(path.resolve(__dirname, isProduction ? 'dist' : 'public', 'kidney-review')),
+  (_req: Request, res: Response) => { res.sendStatus(404); });
+
+app.use(express.json({ limit: '1mb' }));
 
 // Simple In-Memory Rate Limiter (Max 60 requests per minute per IP)
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Adult kidney review · Synthos India</title>
+  <link rel="stylesheet" href="./review.css">
+  <script type="module" src="./page.js"></script>
+</head>
+<body>
+  <header><a href="/" aria-label="Synthos home">SYNTHOS</a><span>India &nbsp; / &nbsp; Clinician evaluation</span></header>
+  <main>
+    <div class="notice"><strong>Synthetic cases only.</strong> Patient use is locked. Do not enter real laboratory results or identifiers.</div>
+    <h1>Adult kidney function review</h1>
+    <p>Explore indexed GFR and albuminuria in adults. No diagnosis, dosing advice or prescribing decisions.</p>
+    <div class="examples">
+      <strong>Load an example</strong>
+      <button type="button" data-case="stable">Stable adult</button>
+      <button type="button" data-case="rise">Acute rise</button>
+      <button type="button" data-case="boundary">Near a boundary</button>
+    </div>
+    <div class="layout">
+      <form autocomplete="off" novalidate>
+        <fieldset>
+          <legend>01 &nbsp; Eligibility</legend>
+          <div class="pair">
+            <label>Age in years<input id="age" type="number" min="18" max="120" step="1" required></label>
+            <label>Equation sex coefficient<select id="sex" required>
+              <option value="">Choose</option><option value="female">Female</option><option value="male">Male</option>
+            </select></label>
+          </div>
+          <label>Clinical context
+            <select id="context" required>
+              <option value="">Review before estimating</option>
+              <option value="unstable">Acute illness, oliguria or changing function</option>
+              <option value="pregnancy">Pregnancy</option>
+              <option value="dialysis">Dialysis or kidney replacement therapy</option>
+              <option value="atypical">Atypical muscle mass or marker interference</option>
+              <option value="unknown">Unknown or uncertain</option>
+              <option value="stable">Stable adult, none of the exclusions</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>02 &nbsp; Current measurements</legend>
+          <div class="pair">
+            <label>Serum creatinine<input id="scr" type="number" step="any" required></label>
+            <label>Creatinine unit<select id="scrUnit" required><option value="">Choose</option><option>mg/dL</option><option>µmol/L</option></select></label>
+          </div>
+          <label>Cystatin C in mg/L · optional<input id="cys" type="number" step="any"></label>
+          <div class="pair">
+            <label>Urine ACR · optional<input id="acr" type="number" step="any"></label>
+            <label>ACR unit<select id="acrUnit"><option value="">Choose</option><option>mg/g</option><option>mg/mmol</option></select></label>
+          </div>
+          <small>Use the albumin-to-creatinine ratio, not the urine albumin concentration. Use IDMS-traceable creatinine and IFCC-standardized cystatin C.</small>
+        </fieldset>
+        <fieldset>
+          <legend>03 &nbsp; Earlier sample · optional</legend>
+          <div class="pair">
+            <label>Prior creatinine<input id="prior" type="number" step="any"></label>
+            <label>Prior unit<select id="priorUnit"><option value="">Choose</option><option>mg/dL</option><option>µmol/L</option></select></label>
+          </div>
+          <label>Elapsed hours between samples<input id="hours" type="number" step="any"></label>
+        </fieldset>
+        <label class="confirm"><input type="checkbox" id="synthetic" required>I am evaluating a fictional adult case and have checked units, sample timing and assay suitability.</label>
+        <div class="actions"><button class="primary" type="submit" disabled>Review example</button><button type="reset">Clear</button></div>
+        <noscript>Local JavaScript is required. No result is available.</noscript>
+      </form>
+      <section>
+        <article id="result" aria-live="polite" aria-atomic="true" tabindex="-1">
+          <h2>Review pending</h2><p>Load an example or complete the form. The review clears whenever a measurement changes.</p>
+        </article>
+        <aside>
+          <h2>Interpretation limits</h2>
+          <p>A single low eGFR or elevated ACR does not establish chronic kidney disease. Assess prior findings and evidence of persistence for at least three months. G1 and G2 alone do not establish CKD.</p>
+          <p>Estimates are indexed to 1.73 m². Do not substitute these for absolute clearance or Cockcroft–Gault creatinine clearance.</p>
+          <p>Performance in your Indian clinical population has not been established. Review discrepancies with the local laboratory and nephrology team.</p>
+          <details><summary>Equations and sources</summary>
+            <p>2021 CKD-EPI. Let r be creatinine in mg/dL divided by 0.7 (female) or 0.9 (male). Divide µmol/L by 88.4 first. Let s be cystatin C in mg/L divided by 0.8. Coefficients below are female / male.</p>
+            <p>Creatinine only<br>142 × min(r,1)^(−0.241 / −0.302) × max(r,1)^−1.2 × 0.9938^age × (1.012 / 1).</p>
+            <p>Combined<br>135 × min(r,1)^(−0.219 / −0.144) × max(r,1)^−0.544 × min(s,1)^−0.323 × max(s,1)^−0.778 × 0.9961^age × (0.963 / 1).</p>
+            <p>Combined estimate used when both markers are entered. Consider corticosteroids, thyroid disease and inflammation when assessing cystatin C suitability.</p>
+            <p>G category uses the full estimate. A2 spans 30–300 mg/g or 3–30 mg/mmol inclusive. A1 is below and A3 above those limits.</p>
+            <ul>
+              <li><a href="https://doi.org/10.1056/NEJMoa2102953" rel="noreferrer" target="_blank">Inker et al. · CKD-EPI equations</a></li>
+              <li><a href="https://kdigo.org/guidelines/ckd-evaluation-and-management/" rel="noreferrer" target="_blank">KDIGO · CKD evaluation</a></li>
+              <li><a href="https://kdigo.org/guidelines/acute-kidney-injury/" rel="noreferrer" target="_blank">KDIGO · acute kidney injury</a></li>
+              <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Evaluation+of+Race-Neutral+Glomerular+Filtration+Rate+Estimating+Equations+in+an+Indian+Population" rel="noreferrer" target="_blank">Yadav et al. · Indian population study</a></li>
+            </ul>
+          </details>
+        </aside>
+      </section>
+    </div>
+    <footer>Evaluation build · This page computes locally. No case storage, analytics, AI or cloud sync. Close the tab after testing.</footer>
+  </main>
+</body></html>

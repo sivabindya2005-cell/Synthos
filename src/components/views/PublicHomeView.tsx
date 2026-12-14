@@ -164,13 +164,18 @@ export const PublicHomeView: React.FC<PublicHomeViewProps> = ({
                 Explore how individual biological characteristics, clinical laboratory parameters, and pharmaceutical science unite into an interactive digital twin simulation.
               </p>
 
+              <a href="/kidney-review/index.html" className="block rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 hover:bg-emerald-100">
+                <strong>Adult kidney review · India →</strong>
+                <span className="block mt-1">Clinician evaluation with synthetic cases only. Patient use is locked.</span>
+              </a>
+
               {/* Primary Dual CTA Buttons */}
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <button
                   onClick={onLaunchTwin}
                   className="px-7 py-3.5 rounded-full bg-[#0B1528] hover:bg-[#050B16] text-white text-sm font-bold shadow-[0_0_28px_rgba(20,184,166,0.45)] hover:shadow-[0_0_35px_rgba(20,184,166,0.65)] ring-1 ring-cyan-400/50 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2.5 cursor-pointer"
                 >
-                  <span>Launch Patient Digital Twin</span>
+                  <span>Launch educational simulation</span>
                   <span className="material-symbols-outlined text-[18px] text-cyan-400">arrow_forward</span>
                 </button>
 
@@ -424,7 +429,7 @@ export const PublicHomeView: React.FC<PublicHomeViewProps> = ({
                 1. Select Organ Clearance Profile
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Choose from verified synthetic patient cases or calibrate renal labs (eGFR via CKD-EPI 2021, Cockcroft-Gault CrCl) and hepatic CYP2C9/CYP2C19/CYP2D6 genotypes.
+                Choose from fictional cases or calibrate renal labs (eGFR via CKD-EPI 2021, Cockcroft-Gault CrCl) and hepatic CYP2C9/CYP2C19/CYP2D6 genotypes.
               </p>
             </div>
 
@@ -878,7 +883,7 @@ export const PublicHomeView: React.FC<PublicHomeViewProps> = ({
               <span>Educational Simulation &amp; Clinical Decision Support Disclaimer</span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              SYNTHOS is an educational precision-pharmacology simulation and digital-twin demonstrator. All patient cohorts are HIPAA-free synthetic constructs. The platform’s mathematical pharmacokinetic models, steady-state curves, and drug-target interactions represent deterministic computational approximations grounded in published peer-reviewed guidelines (KDIGO 2023, ADA 2024, CPIC Level-A, FDA Drug Safety Communications).
+              SYNTHOS is an educational simulation. Use synthetic cases only. Clinical performance, regulatory status and privacy compliance for patient use have not been established.
             </p>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
               SYNTHOS does not provide autonomous clinical diagnosis, nor does it replace the independent professional judgment of a licensed clinical pharmacist (PharmD), toxicologist, or attending physician.

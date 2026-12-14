@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx -e \"import { runClinicalMathTests } from './src/utils/clinicalMath'; const res = runClinicalMathTests(); console.log(JSON.stringify(res, null, 2)); if (!res.allPassed) process.exit(1);\""
+    "test": "npm run test:renal && tsx -e \"import { runClinicalMathTests } from './src/utils/clinicalMath'; const res = runClinicalMathTests(); console.log(JSON.stringify(res, null, 2)); if (!res.allPassed) process.exit(1);\"",
+    "test:renal": "node tests/renal.mjs && node tests/renal-page.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
