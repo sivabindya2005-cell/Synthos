@@ -49,7 +49,7 @@ check(edge.G === "G3b" && Math.round(edge.estimate) === 45, "classify before rou
 const discordant = run({cys:2});
 check(discordant.notes.some(s => s.includes("different G")), "discordance visible");
 const paired = {prior:1,priorUnit:"mg/dL"};
-for (const [scr,hours,stop] of [[1.3,48,true],[1.2999,48,false],[1.3,48.01,false],
+for (const [scr,hours,stop] of [[1.3,48,true],[1.2997,48,false],[1.2999,48,true],[1.3,48.01,false],
   [1.5,168,true],[1.49999,168,false],[1.5,168.01,false],[0.7,48,true]]) {
   const r = run({...paired,scr,hours});
   check((r.status === "withheld") === stop, "acute threshold " + scr + "/" + hours);
@@ -78,5 +78,14 @@ for (const sex of ["male", "female"]) {
       }
     }
   }
+}
+for (const [prior, priorUnit, scr, scrUnit] of [
+  [88.4,"µmol/L",114.9,"µmol/L"],[1,"mg/dL",114.9,"µmol/L"],
+  [88.4,"µmol/L",114.9/88.4,"mg/dL"],[1,"mg/dL",114.9/88.4,"mg/dL"]
+]) {
+  const pair = {prior,priorUnit,scr,scrUnit};
+  const r = run({...pair,hours:48});
+  check(r.status === "withheld" && !("estimate" in r), "hold in either unit");
+  check(run({...pair,hours:49}).status === "estimated", "48-hour absolute threshold scope");
 }
 console.log(count + " renal review checks passed");

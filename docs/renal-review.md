@@ -20,9 +20,13 @@ The [2021 CKD-EPI equations](https://doi.org/10.1056/NEJMoa2102953) [6] use crea
 
 [2024 KDIGO CKD guidance](https://kdigo.org/guidelines/ckd-evaluation-and-management/) informs G and A bands. A missing urine ACR stays unknown. G bands use unrounded values. Check both the categories and displayed rounding with the site lab. Establish chronicity separately. One eGFR or ACR cannot diagnose CKD.
 
-[2012 KDIGO AKI guidance](https://kdigo.org/guidelines/acute-kidney-injury/) informs the two creatinine-rise checks. For a pair in µmol/L the 48-hour absolute threshold is 26.5 µmol/L. Mixed units are normalized to mg/dL. A 1.5-fold rise within seven days is also flagged. The earlier result may not be the true baseline. This screen cannot assess urine output, detect every episode, establish a diagnosis or exclude AKI. The hold for a recent large **fall** is a conservative software precaution, not an AKI criterion. Age and numeric limits in the code are input guards, not physiological reference intervals. Verify the latest applicable guidance before release.
+[2012 KDIGO AKI guidance](https://kdigo.org/guidelines/acute-kidney-injury/) informs the two creatinine-rise checks. For a pair in µmol/L the 48-hour absolute threshold is 26.5 µmol/L. Mixed units are normalized to mg/dL. A rise of 26.5 to below 26.52 µmol/L within 48 hours can satisfy just the rounded SI criterion. Withhold the estimate for manual review in every unit system. The borderline hold itself is not a diagnosis. A 1.5-fold rise within seven days is also flagged. The earlier result may not be the true baseline. This screen cannot assess urine output, detect every episode, establish a diagnosis or exclude AKI. The hold for a recent large **fall** is a conservative software precaution, not an AKI criterion. Age and numeric limits in the code are input guards, not physiological reference intervals. Verify the latest applicable guidance before release.
 
 Review local evidence, including [Yadav et al., Kidney International Reports 2024, 9, 3414–3426](https://pubmed.ncbi.nlm.nih.gov/?term=Evaluation+of+Race-Neutral+Glomerular+Filtration+Rate+Estimating+Equations+in+an+Indian+Population) [1]. No local performance claim or India-specific multiplier is justified by this software test. The model constants, caveats and clinical context checks need independent review.
+
+## Hospital comparison
+
+Use the [offline comparison kit](../validation/README.md) in an approved hospital environment. Keep source data and reports at the site. A method comparison alone cannot establish fitness for clinical use.
 
 ## Clinical release decision
 

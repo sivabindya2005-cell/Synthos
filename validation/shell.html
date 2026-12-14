@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Synthos · Measured GFR study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#123349;background:#f5f7f5}
+main{max-width:1050px;width:94%;margin:auto;padding:28px 0}header,section{padding:22px 26px;border:1px solid #d2dedc;background:white;border-radius:16px;margin-bottom:16px}
+header{background:#0d3547;color:white}header p{color:#dbeae8}h1,h2,p{margin:6px 0 12px}h1{line-height:1.14;font-size:clamp(1.8rem,4vw,2.8rem)}h2{font-size:1.22rem}
+small{font-size:.84rem}button,input{font:inherit}button{background:#096557;border:0;color:white;border-radius:8px;font-weight:650;padding:10px 15px;cursor:pointer;margin:6px 4px 6px 0}
+button:disabled{opacity:.48;cursor:default}button.secondary{color:#174e49;background:#e7f1ef}input[type=checkbox]{width:19px;height:19px;vertical-align:middle}
+input[type=file]{display:block;max-width:100%;margin:14px 0}label{display:block;margin:12px 0}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:10px;border-bottom:1px solid #dce6e3}td:first-child,th:first-child{text-align:left}
+.wrap{overflow:auto}.note{background:#fff1d0;color:#674612;border-radius:8px;padding:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto}summary{cursor:pointer;font-weight:bold}
+:focus-visible{outline:3px solid #2885ac;outline-offset:4px}#msg{font-weight:bold}code{overflow-wrap:anywhere}
+</style>
+</head>
+<body><main>
+<header><small>SYNTHOS &nbsp; / &nbsp; INDIA &nbsp; / &nbsp; RESEARCH USE ONLY</small>
+<h1>Measured GFR comparison</h1>
+<p>Evaluate 2021 CKD-EPI equations against independently measured, indexed GFR in stable adults. This does not establish clinical clearance.</p></header>
+<section>
+<h2>1 &nbsp; Verify the installation</h2>
+<p>Save this HTML file on the approved workstation and open it offline. No server or software installation is required. Do not use a hosted preview.</p>
+<button id="demo">Run synthetic check</button>
+<button id="clear" class="secondary">Clear</button>
+<p id="check" role="status">Installation check pending.</p>
+</section>
+<section>
+<h2>2 &nbsp; Compare a hospital cohort</h2>
+<p class="note">Site approval required. Keep all files and reports within the hospital. No names, hospital IDs, dates, contact details or free text. Never paste records into chat.</p>
+<details><summary>CSV specification</summary><p>UTF-8, comma separated, exact header, no quotes or extra fields. One independent, preselected stable adult visit per participant. Use the same reference method throughout.</p>
+<code id="header"></code>
+<p>Use a random study key of 32 lowercase hexadecimal characters, completed years, female or male, creatinine in mg/dL or umol/L, optional standardized cystatin C in mg/L and measured GFR in mL/min/1.73 m². Leave only missing cystatin C blank.</p>
+<p>Methods accepted are iohexol, inulin, iothalamate, 51Cr-EDTA and 99mTc-DTPA clearance. Exclude estimates, camera-only measurements, creatinine clearance and unindexed values. See the protocol before running.</p></details>
+<label><input type="checkbox" id="approved" disabled> Our site has authorised this analysis. I verified eligibility, reference measurements, standardized assays, units, timing and one row per person.</label>
+<input type="file" id="file" accept=".csv,text/csv" aria-label="Approved local CSV" disabled>
+<button id="run" disabled>Compute aggregate results</button>
+<div role="status" id="msg"></div>
+</section>
+<section id="results" hidden>
+<h2 id="title"></h2>
+<p id="summary"></p>
+<div class="wrap"><table>
+<thead><tr><th>Equation</th><th>N</th><th>Median bias</th><th>RMSE</th><th>P30 (95% CI)</th><th>G agreement</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<p><small>Errors are estimated minus measured GFR in mL/min/1.73 m². P30 is the percentage within 30% of measured GFR. Compare equations on the same paired subset. Groups with fewer than ten records have no performance estimates.</small></p>
+<p class="note">Internal analysis only. Small counts and overlapping groups can be identifying. Obtain disclosure review before sharing any summary.</p>
+<details><summary>Thresholds, subgroups and counts</summary><pre id="json"></pre></details>
+<button id="save">Save aggregate JSON locally</button>
+</section>
+</main>
+<script>
+/* GENERATED_CODE */
+</script></body></html>
