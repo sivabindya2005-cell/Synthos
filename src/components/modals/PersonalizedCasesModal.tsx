@@ -237,13 +237,7 @@ export const PersonalizedCasesModal: React.FC<PersonalizedCasesModalProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={customCaseNote}
-                      onChange={(e) => setCustomCaseNote(e.target.value)}
-                      placeholder="Optional label (e.g. ICU Titration #2)"
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:border-[#15803D] min-w-[180px]"
-                    />
+                    <select aria-label="Training case customCaseNote" className="w-full min-w-0 rounded-lg border p-2 text-sm" value={customCaseNote} onChange={(e) => setCustomCaseNote(e.target.value)}>{Array.from(new Set([customCaseNote, ...["","Baseline","Follow-up","Comparison"]])).map(v=><option key={v} value={v}>{v || "None"}</option>)}</select>
                     <button
                       type="button"
                       onClick={handleSaveCurrent}

@@ -499,7 +499,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
     doc.setFontSize(9);
     doc.setTextColor(107, 102, 136);
     doc.text('LEGAL & CLINICAL DISCLAIMER: SYNTHOS is an educational pharmacometrics simulator.', 14, 275);
-    doc.text('All calculations must be verified against local institutional protocols and patient-specific laboratory findings.', 14, 281);
+    doc.text('Research preview. Fictional cases only. Not validated for clinical use or prescribing.', 14, 281);
 
     doc.save(`SYNTHOS_Report_${pkResult.drugId}_${Date.now()}.pdf`);
   };
@@ -832,13 +832,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                 <label className="block text-xs font-semibold text-[#4B6584] dark:text-[#94A3B8] mb-1">
                   Synthetic Case Context &amp; Clinical Notes
                 </label>
-                <textarea
-                  rows={2}
-                  value={patientNotes}
-                  onChange={(e) => setPatientNotes(e.target.value)}
-                  placeholder="Enter synthetic notes. No patient identifiers allowed."
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#E5DDD0] dark:border-[#1F3B5C] bg-[#FAF7F2] dark:bg-[#0D1926] text-[#1E3A8A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-[#15803D] focus:outline-hidden"
-                />
+                <select aria-label="Training case patientNotes" className="w-full min-w-0 rounded-lg border p-2 text-sm" value={patientNotes} onChange={(e) => setPatientNotes(e.target.value)}>{Array.from(new Set([patientNotes, ...["","Baseline simulation","Follow-up simulation"]])).map(v=><option key={v} value={v}>{v || "None"}</option>)}</select>
                 {phiWarning && (
                   <div className="mt-1.5 p-2 rounded-lg bg-[#F4A6B8]/30 border border-[#F4A6B8] text-[11px] font-semibold text-[#701124] flex items-center gap-2">
                     <span className="material-symbols-outlined text-[16px]">warning</span>
@@ -1458,7 +1452,7 @@ export const GuidedSimulationWizard: React.FC<GuidedSimulationWizardProps> = ({
                     • Trough Formula: {pkResult.formulaMetadata.cMinFormula}
                   </div>
                   <div className="text-[10px] text-[#15803D]">
-                    Reference: {pkResult.formulaMetadata.primaryReference}
+                    Research preview · No clinical use. Unverified reference: {pkResult.formulaMetadata.primaryReference}
                   </div>
                 </div>
               </div>

@@ -174,13 +174,7 @@ export const MedicationReviewView: React.FC<MedicationReviewViewProps> = ({
               Simulated Pharmacist Modification
             </label>
             <div className="flex gap-2">
-              <input
-                type="text"
-                value={adjustedDose}
-                onChange={(e) => setAdjustedDose(e.target.value)}
-                placeholder="e.g. 500 mg PO BID"
-                className="flex-1 p-2 rounded border border-[#cbd5e1] text-xs bg-[#FAF7F2] outline-none focus:border-[#15803D]"
-              />
+              <input aria-label="Fictional dose" type="text" maxLength={24} className="w-full rounded-lg border p-2" placeholder="Amount, unit, frequency" value={adjustedDose} onChange={e=>{const value=e.target.value; if (/^\d{0,5}(?:\.\d{0,3})? *(?:m(?:c?g|l)?|g|i[u]?|u(?:n(?:i(?:t(?:s)?)?)?)?)? *(?:p[o]? *)?(?:d(?:a(?:i(?:l(?:y)?)?)?)?|[btq](?:i(?:d)?)?|q\d{0,2}h?)?$/i.test(value)) setAdjustedDose(value)}} />
               <button
                 type="button"
                 onClick={() => {

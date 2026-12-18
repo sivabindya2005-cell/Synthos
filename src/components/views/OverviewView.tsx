@@ -862,13 +862,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <label className="text-[10px] font-bold text-[#4B6584] uppercase tracking-wider">
             Clinical Pharmacist Review &amp; Sign-Off Note
           </label>
-          <textarea
-            value={pharmacistNote}
-            onChange={(e) => setPharmacistNote(e.target.value)}
-            className="w-full p-2.5 rounded bg-[#F4EFE6] border border-[#cbd5e1] text-[#1E3A8A] text-xs outline-none focus:border-[#15803D] focus:bg-white transition-all leading-relaxed"
-            rows={3}
-            placeholder="Enter clinical assessment, physician communication rationale, and titration timeline..."
-          ></textarea>
+          <select aria-label="Training case pharmacistNote" className="w-full min-w-0 rounded-lg border p-2 text-sm" value={pharmacistNote} onChange={(e) => setPharmacistNote(e.target.value)}>{Array.from(new Set([pharmacistNote, ...["","Review simulated response","Recheck model assumptions"]])).map(v=><option key={v} value={v}>{v || "None"}</option>)}</select>
 
           <div className="grid grid-cols-2 gap-2 mt-1">
             <button

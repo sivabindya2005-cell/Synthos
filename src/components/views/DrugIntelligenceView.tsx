@@ -308,6 +308,7 @@ export const DrugIntelligenceView: React.FC<DrugIntelligenceViewProps> = ({
               <h2 className="font-['Plus_Jakarta_Sans'] text-2xl font-bold text-slate-900">
                 {currentActiveDrug.genericName}
               </h2>
+<p className="text-xs font-semibold text-amber-800 bg-amber-50 rounded p-2">Unverified · Educational example only. References and units await independent review. No review date recorded.</p>
 
               <div className="text-xs text-slate-600 flex items-center gap-1.5">
                 <span className="font-semibold text-slate-900">Trade / Brand Names:</span>

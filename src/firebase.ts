@@ -512,6 +512,8 @@ export async function exportUserDataDossier(userId: string): Promise<any> {
 }
 
 export async function deleteUserAccountAndData(userId: string): Promise<void> {
+  if (!auth.currentUser || auth.currentUser.uid !== userId) throw new Error("Sign in to the correct account first.");
+  if (Date.now()/1000 - Number((await auth.currentUser.getIdTokenResult()).claims.auth_time || 0) > 240) throw new Error("Sign out and sign in again before deleting your data.");
   if (!auth.currentUser || auth.currentUser.uid !== userId) throw new Error('Sign in again.');
   const token = await auth.currentUser.getIdTokenResult();
   if (Date.now() - Date.parse(token.authTime) > 240000) throw new Error('Sign in again before deleting your account.');

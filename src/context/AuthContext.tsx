@@ -169,6 +169,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const enableGuestMode = () => {
+    if (auth.currentUser) { window.alert("Sign out first to use guest mode."); return; }
+    setSavedCases([]);
     setIsGuest(true);
     setDemoAuth(null);
     try {

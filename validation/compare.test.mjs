@@ -32,7 +32,7 @@ check(actual.pairedCombined.medianBias === 3.8375,"combined bias");
 check(actual.groups.female.cr.suppressed && actual.groups.female.cr.p30 === undefined,"small group");
 const t = full.thresholds.below60;
 check(t.tp===6 && t.tn===5 && t.fn===1 && t.fp===0,"below 60 confusion table");
-const lines = fixture.trim().split("\n");
+const lines = fixture.trim().split(/\r?\n/);
 check(compareCSV(lines.slice(0,10).join("\n"),"synthetic").creatinine.suppressed,"small overall sample");
 check(!JSON.stringify(actual).includes(lines[1].split(",")[0]),"no row identifiers in report");
 const mock = fixture.replaceAll("000000000000000000000000","abcdefabcdefabcdefabcdef");

@@ -245,7 +245,7 @@ export const NewAssessmentModal: React.FC<NewAssessmentModalProps> = ({
               <input
                 type="text"
                 value={id}
-                onChange={(e) => setId(e.target.value)}
+                readOnly title="Locked to synthetic examples" aria-label="Synthetic example, read only"
                 className="w-full p-2 rounded-lg border border-[#cbd5e1] font-mono text-xs focus:border-[#15803D] focus:ring-1 focus:ring-[#15803D] outline-none"
                 required
               />
@@ -255,13 +255,7 @@ export const NewAssessmentModal: React.FC<NewAssessmentModalProps> = ({
               <label className="font-bold text-[#1E3A8A] block mb-1">
                 Primary Indication / Diagnosis <span className="text-red-500">*</span>
               </label>
-              <input
-                type="text"
-                value={primaryCondition}
-                onChange={(e) => setPrimaryCondition(e.target.value)}
-                className="w-full p-2 rounded-lg border border-[#cbd5e1] text-xs focus:border-[#15803D] focus:ring-1 focus:ring-[#15803D] outline-none"
-                required
-              />
+              <select aria-label="Training case primaryCondition" className="w-full min-w-0 rounded-lg border p-2 text-sm" value={primaryCondition} onChange={(e) => setPrimaryCondition(e.target.value)}>{Array.from(new Set([primaryCondition, ...["T2D + CKD Stage 3","Hypertension","Type 2 diabetes"]])).map(v=><option key={v} value={v}>{v || "None"}</option>)}</select>
               <span className="text-[10px] text-slate-500 mt-0.5 block">e.g. Type 2 Diabetes, CKD, Hypertension</span>
             </div>
           </div>
@@ -539,13 +533,7 @@ export const NewAssessmentModal: React.FC<NewAssessmentModalProps> = ({
 
             <div>
               <label className="font-semibold text-[#1E3A5F] block mb-1">Initial Regimen String</label>
-              <input
-                type="text"
-                value={drugs}
-                onChange={(e) => setDrugs(e.target.value)}
-                className="w-full p-1.5 rounded border border-[#cbd5e1] bg-white text-xs truncate"
-                placeholder="Drugs list"
-              />
+              <select aria-label="Training case drugs" className="w-full min-w-0 rounded-lg border p-2 text-sm" value={drugs} onChange={(e) => setDrugs(e.target.value)}>{Array.from(new Set([drugs, ...["Metformin 1000mg BID, Lisinopril 20mg Daily, Atorvastatin 20mg",""]])).map(v=><option key={v} value={v}>{v || "None"}</option>)}</select>
             </div>
           </div>
 

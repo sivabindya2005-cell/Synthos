@@ -392,12 +392,7 @@ export const PersonalizeRegimenModal: React.FC<PersonalizeRegimenModalProps> = (
                         <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                           Dose / Strength
                         </label>
-                        <input
-                          type="text"
-                          value={med.dose}
-                          onChange={(e) => handleDoseChange(med.id, e.target.value)}
-                          className="w-36 p-1.5 rounded border border-slate-300 text-xs font-semibold bg-slate-50 outline-none focus:border-teal-700 focus:bg-white"
-                        />
+                        <input aria-label="Fictional dose" type="text" maxLength={24} className="w-full rounded-lg border p-2" placeholder="Amount, unit, frequency" value={med.dose} onChange={e=>{const value=e.target.value; if (/^\d{0,5}(?:\.\d{0,3})? *(?:m(?:c?g|l)?|g|i[u]?|u(?:n(?:i(?:t(?:s)?)?)?)?)? *(?:p[o]? *)?(?:d(?:a(?:i(?:l(?:y)?)?)?)?|[btq](?:i(?:d)?)?|q\d{0,2}h?)?$/i.test(value)) handleDoseChange(med.id, value)}} />
                       </div>
 
                       <button
@@ -446,13 +441,7 @@ export const PersonalizeRegimenModal: React.FC<PersonalizeRegimenModalProps> = (
                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
                   Dose &amp; Form
                 </label>
-                <input
-                  type="text"
-                  value={newDose}
-                  onChange={(e) => setNewDose(e.target.value)}
-                  placeholder="e.g. 10 mg Oral Tablet"
-                  className="w-full p-2 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-teal-700"
-                />
+                <input aria-label="Fictional dose" type="text" maxLength={24} className="w-full rounded-lg border p-2" placeholder="Amount, unit, frequency" value={newDose} onChange={e=>{const value=e.target.value; if (/^\d{0,5}(?:\.\d{0,3})? *(?:m(?:c?g|l)?|g|i[u]?|u(?:n(?:i(?:t(?:s)?)?)?)?)? *(?:p[o]? *)?(?:d(?:a(?:i(?:l(?:y)?)?)?)?|[btq](?:i(?:d)?)?|q\d{0,2}h?)?$/i.test(value)) setNewDose(value)}} />
               </div>
 
               <div className="space-y-1">
@@ -475,13 +464,7 @@ export const PersonalizeRegimenModal: React.FC<PersonalizeRegimenModalProps> = (
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-1">
-              <input
-                type="text"
-                value={newIndication}
-                onChange={(e) => setNewIndication(e.target.value)}
-                placeholder="Optional clinical indication (e.g. Cardiorenal protection in T2D)..."
-                className="flex-1 p-2 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-teal-700"
-              />
+              <select aria-label="Training case newIndication" className="w-full min-w-0 rounded-lg border p-2 text-sm" value={newIndication} onChange={(e) => setNewIndication(e.target.value)}>{Array.from(new Set([newIndication, ...["","Simulated regimen review","Training case"]])).map(v=><option key={v} value={v}>{v || "None"}</option>)}</select>
 
               <button
                 type="button"
@@ -504,13 +487,7 @@ export const PersonalizeRegimenModal: React.FC<PersonalizeRegimenModalProps> = (
             <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
               Clinical Personalization Rationale &amp; Documentation
             </label>
-            <textarea
-              value={clinicalRationale}
-              onChange={(e) => setClinicalRationale(e.target.value)}
-              rows={2}
-              placeholder="e.g. Metformin reduced to 500mg BID to comply with KDIGO 2023 CKD 3b limits; initiated Empagliflozin 10mg daily for cardiorenal protection..."
-              className="w-full p-2.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-teal-700"
-            />
+            <select aria-label="Training case clinicalRationale" className="w-full min-w-0 rounded-lg border p-2 text-sm" value={clinicalRationale} onChange={(e) => setClinicalRationale(e.target.value)}>{Array.from(new Set([clinicalRationale, ...["","Compare simulation scenarios","Explore parameter sensitivity"]])).map(v=><option key={v} value={v}>{v || "None"}</option>)}</select>
           </div>
         </div>
 

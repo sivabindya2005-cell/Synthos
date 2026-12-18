@@ -319,7 +319,7 @@ export const FhirIntegrationView: React.FC<FhirIntegrationViewProps> = ({
             <input
               type="text"
               value={fhirEndpoint}
-              onChange={(e) => setFhirEndpoint(e.target.value)}
+              readOnly title="Locked to synthetic examples" aria-label="Synthetic example, read only"
               className="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-slate-50 outline-none focus:border-teal-700 focus:bg-white"
             />
           </div>
@@ -340,7 +340,7 @@ export const FhirIntegrationView: React.FC<FhirIntegrationViewProps> = ({
 
           <textarea
             value={jsonInput}
-            onChange={(e) => setJsonInput(e.target.value)}
+            readOnly title="Locked to synthetic examples" aria-label="Synthetic example, read only"
             rows={14}
             className="w-full p-3 rounded-lg border border-slate-300 font-mono text-[11px] leading-relaxed text-slate-900 bg-slate-900/5 outline-none focus:border-teal-700 focus:bg-white"
           />

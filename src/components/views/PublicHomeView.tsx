@@ -32,7 +32,7 @@ export const PublicHomeView: React.FC<PublicHomeViewProps> = ({
   return (
     <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#0D1926] text-[#1E3A5F] dark:text-slate-300 font-sans">
       {/* 3-Zone Clean Top Bar Matching Reference */}
-      <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#07111E]/90 backdrop-blur-md border-b border-[#E5DDD0]/80 dark:border-slate-800 transition-colors">
+      <header className="preview-header md:sticky top-0 z-40 bg-white/90 dark:bg-[#07111E]/90 backdrop-blur-md border-b border-[#E5DDD0]/80 dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-4 sm:gap-8">
           {/* Zone 1: Official SYNTHOS Logo + Clean Tracking Name */}
           <button

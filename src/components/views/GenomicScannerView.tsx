@@ -123,7 +123,7 @@ export const GenomicScannerView: React.FC<GenomicScannerViewProps> = ({
             Targeted Pharmacogene Variant Annotation &amp; Allele Matching
           </h2>
           <p className="text-xs text-slate-300 max-w-3xl mt-0.5">
-            Ingest raw VCF text or Whole Exome Sequencing files to annotate catalytic activity scores across CYP2C9, CYP2C19, CYP2D6, SLCO1B1, and VKORC1, auto-translating diplotypes into personalized dosing titrations.
+            Use the built-in synthetic example to annotate catalytic activity scores across CYP2C9, CYP2C19, CYP2D6, SLCO1B1, and VKORC1, auto-translating diplotypes into personalized dosing titrations.
           </p>
         </div>
 
@@ -159,7 +159,7 @@ export const GenomicScannerView: React.FC<GenomicScannerViewProps> = ({
 
           <textarea
             value={vcfText}
-            onChange={(e) => setVcfText(e.target.value)}
+            readOnly title="Locked to synthetic examples" aria-label="Synthetic example, read only"
             rows={12}
             className="w-full p-3 rounded-lg border border-slate-300 font-mono text-[11px] leading-relaxed text-slate-900 bg-slate-900/5 outline-none focus:border-teal-700 focus:bg-white"
           />

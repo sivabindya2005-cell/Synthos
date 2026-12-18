@@ -281,7 +281,7 @@ export const ClinicianAuthModal: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={deleteMyAccount}
+                  onClick={() => deleteMyAccount().catch(() => window.alert('Deletion incomplete. Sign in again and retry. Some data may already have been removed.'))}
                   className="py-2 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 border border-rose-200 dark:border-rose-900 text-[#DC2626] dark:text-rose-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">delete</span>
