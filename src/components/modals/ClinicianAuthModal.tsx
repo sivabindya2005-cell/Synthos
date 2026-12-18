@@ -1,9 +1,11 @@
+import {startGoogleRedirect, finishGoogleRedirect} from '../../firebase';
 import React, { useState } from 'react';
 import { useClinicianAuth } from '../../context/AuthContext';
 
+const redirectOutcome = finishGoogleRedirect();
 export const ClinicianAuthModal: React.FC = () => {
   const {
-    isAuthModalOpen,
+    isAuthModalOpen, openAuthModal,
     closeAuthModal,
     signInGoogle,
     signInUsername,
@@ -42,6 +44,16 @@ export const ClinicianAuthModal: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  React.useEffect(() => {
+    let active = true
+    redirectOutcome.then(message => {
+      if (active && message) { openAuthModal(); setErrorMessage(message) }
+    })
+    const restore = () => setIsLoading(false)
+    window.addEventListener('pageshow', restore)
+    return () => { active=false; window.removeEventListener('pageshow', restore) }
+  }, [])
+
   if (!isAuthModalOpen) return null;
 
   const handleGoogleSignIn = async () => {
@@ -56,9 +68,9 @@ export const ClinicianAuthModal: React.FC = () => {
       if (err.code === 'auth/unauthorized-domain') {
         msg = 'Google sign-in is unavailable on this host. The project owner must authorize ' + location.hostname + ' in Firebase Authentication.';
       } else if (err.code === 'auth/popup-blocked') {
-        msg = 'Sign-in popup was blocked by your browser. Please allow popups or sign in with your Username below.';
+        msg = 'Sign-in popup was blocked by your browser. Try “Use Google in this tab” below.';
       } else if (err.code === 'auth/popup-closed-by-user') {
-        msg = 'Sign-in window was closed before completion. Please try again or use Username sign-in.';
+        msg = 'Google did not finish signing in. Try “Use Google in this tab” below.';
       } else if (err.code === 'auth/cancelled-popup-request') {
         msg = 'Sign-in was cancelled. Please try again.';
       } else if (err.code === 'auth/operation-not-allowed') {
@@ -650,6 +662,14 @@ export const ClinicianAuthModal: React.FC = () => {
                 </svg>
                 <span>Continue with Google</span>
               </button>
+
+              <button type="button" disabled={isLoading} className="w-full py-3 underline text-sm font-semibold text-teal-700 dark:text-teal-300 cursor-pointer" onClick={async () => {
+                setIsLoading(true)
+                setErrorMessage(null)
+                try { await startGoogleRedirect() }
+                catch { setErrorMessage('Could not open Google. Open Synthos directly in your browser and try again.'); setIsLoading(false) }
+              }}>Use Google in this tab</button>
+              <p className="text-xs text-center">This reloads Synthos. Save any work first.</p>
 
               {/* 1-Click Verified Role Access */}
               <div className="space-y-1.5">
