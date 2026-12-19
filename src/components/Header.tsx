@@ -55,7 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="hidden xl:flex items-center gap-1.5 text-[#1E3A5F] dark:text-[#D8E2ED] text-xs font-semibold uppercase tracking-wider whitespace-nowrap">
             <span className="material-symbols-outlined text-[16px] text-[#15803D] dark:text-[#34D399]">folder_shared</span>
             <span>Triage</span>
-            <span className="text-[#DDD4C5] dark:text-[#1F3B5C]">/</span>
+            <span className="text-[#DDD4C5] dark:text-slate-400">/</span>
             <span className="text-[#1E3A8A] dark:text-[#FAF7F2] font-bold font-mono">{activePatient.id}</span>
           </div>
 

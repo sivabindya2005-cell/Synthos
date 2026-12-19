@@ -130,7 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="text-[11px] font-mono font-bold text-[#1E3A8A] dark:text-[#FAF7F2] tracking-wider">
                     {activePatient.id}
                   </span>
-                  <span className="text-[10px] text-[#4B6584] font-sans">· Synthetic</span>
+                  <span className="text-[10px] text-[#4B6584] dark:text-slate-300 font-sans">· Synthetic</span>
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white dark:bg-[#0D1926] text-[#15803D] dark:text-[#34D399] border border-[#CBE4CB] dark:border-[#1F3B5C] font-bold">
                   {activePatient.tier}
@@ -306,7 +306,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="material-symbols-outlined text-[15px] text-[#15803D] dark:text-[#34D399]">admin_panel_settings</span>
                 <span>Admin DB</span>
               </div>
-              <span className="text-[9px] font-mono text-[#4B6584] bg-[#EEF7EE] dark:bg-[#0D1926] px-1 py-0.5 rounded border border-[#CBE4CB] dark:border-[#1F3B5C]">
+              <span className="text-[9px] font-mono text-[#4B6584] dark:text-slate-300 bg-[#EEF7EE] dark:bg-[#0D1926] px-1 py-0.5 rounded border border-[#CBE4CB] dark:border-[#1F3B5C]">
                 ⌘⇧D
               </span>
             </button>

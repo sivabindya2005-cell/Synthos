@@ -918,7 +918,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               <span className="text-sm font-bold text-[#1E3A8A] dark:text-slate-100 mt-0.5 block">
                 {deterministicPK.vdLiters} L
               </span>
-              <span className="text-[10px] text-[#4B6584] font-sans">
+              <span className="text-[10px] text-[#4B6584] dark:text-slate-300 font-sans">
                 {(deterministicPK.vdLiters / weightKg).toFixed(2)} L/kg
               </span>
             </div>
@@ -928,7 +928,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               <span className="text-sm font-bold text-[#15803D] dark:text-teal-300 mt-0.5 block">
                 {deterministicPK.clearanceLperH} L/h
               </span>
-              <span className="text-[10px] text-[#4B6584] font-sans">
+              <span className="text-[10px] text-[#4B6584] dark:text-slate-300 font-sans">
                 {((deterministicPK.clearanceLperH * 1000) / 60).toFixed(1)} mL/min
               </span>
             </div>
@@ -938,7 +938,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               <span className="text-sm font-bold text-[#1E3A8A] dark:text-slate-100 mt-0.5 block">
                 {deterministicPK.troughSteadyStateCss} mcg/mL
               </span>
-              <span className="text-[10px] text-[#4B6584] font-sans">
+              <span className="text-[10px] text-[#4B6584] dark:text-slate-300 font-sans">
                 Peak: {deterministicPK.peakSteadyStateCss} mcg/mL
               </span>
             </div>
@@ -948,7 +948,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               <span className="text-sm font-bold text-[#1E3A8A] dark:text-slate-100 mt-0.5 block">
                 {deterministicPK.aucTau} mcg·h/mL
               </span>
-              <span className="text-[10px] text-[#4B6584] font-sans">
+              <span className="text-[10px] text-[#4B6584] dark:text-slate-300 font-sans">
                 R: {deterministicPK.accumulationRatio}x
               </span>
             </div>
@@ -961,7 +961,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               className={`px-3 py-2 font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
                 activeOutputTab === 'curve'
                   ? 'border-[#15803D] text-[#15803D] dark:text-teal-300'
-                  : 'border-transparent text-[#4B6584] hover:text-[#1E3A8A] dark:hover:text-slate-200'
+                  : 'border-transparent text-[#4B6584] dark:text-slate-300 hover:text-[#1E3A8A] dark:hover:text-slate-200'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">show_chart</span>
@@ -973,7 +973,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               className={`px-3 py-2 font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
                 activeOutputTab === 'lineage'
                   ? 'border-[#15803D] text-[#15803D] dark:text-teal-300'
-                  : 'border-transparent text-[#4B6584] hover:text-[#1E3A8A] dark:hover:text-slate-200'
+                  : 'border-transparent text-[#4B6584] dark:text-slate-300 hover:text-[#1E3A8A] dark:hover:text-slate-200'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">menu_book</span>
@@ -985,7 +985,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               className={`px-3 py-2 font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
                 activeOutputTab === 'ai'
                   ? 'border-indigo-600 text-indigo-700 dark:text-indigo-400'
-                  : 'border-transparent text-[#4B6584] hover:text-[#1E3A8A] dark:hover:text-slate-200'
+                  : 'border-transparent text-[#4B6584] dark:text-slate-300 hover:text-[#1E3A8A] dark:hover:text-slate-200'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">psychology</span>
