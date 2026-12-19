@@ -195,8 +195,8 @@ export async function registerWithEmail(email: string, pass: string): Promise<Fi
 }
 
 /**
- * Register account with Username and Password.
- * Supports optional email, display name, clinical credentials, and institution.
+ * Register account with email and password.
+ * Requires email. Supports optional display name, clinical credentials, and institution.
  */
 export async function registerWithUsernameAndPassword(
   username: string,
@@ -209,7 +209,8 @@ export async function registerWithUsernameAndPassword(
   }
 
   // Format email for Firebase Auth provider
-  const userEmail = options?.email?.trim() || `${cleanUsername}@synthos.app`;
+  const userEmail = options?.email?.trim();
+  if (!userEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)) throw new Error("Enter an email address you can access.");
   const result = await createUserWithEmailAndPassword(auth, userEmail, pass);
 
   // Store username mapping in localStorage for instant resolution
@@ -223,9 +224,9 @@ export async function registerWithUsernameAndPassword(
   const profile = await ensureUserProfile(result.user, {
     username: cleanUsername,
     displayName: options?.displayName?.trim() || username.trim(),
-    credentials: options?.credentials?.trim() || 'Clinical Pharmacist',
-    institution: options?.institution?.trim() || 'Clinical Practice Group'
-  });
+    credentials: options?.credentials?.trim() || 'Unverified',
+    institution: options?.institution?.trim() || 'Not provided'
+  }).catch(() => { throw new Error('Account created, but profile sync failed. Do not register again. Sign in with your email to retry.'); });
 
   try {
     await logAuditEvent(result.user.uid, 'AUTH_LOGIN', `Created account with username @${cleanUsername}`);

@@ -37,7 +37,7 @@ export const ClinicianAuthModal: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [newEmail, setNewEmail] = useState('');
-  const [newCredentials, setNewCredentials] = useState('Clinical Pharmacist');
+  const [newCredentials, setNewCredentials] = useState('');
   const [newInstitution, setNewInstitution] = useState('');
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -121,6 +121,7 @@ export const ClinicianAuthModal: React.FC = () => {
         setErrorMessage('Username must be at least 3 characters (letters, numbers, or underscores).');
         return;
       }
+      if (!newEmail.trim()) { setErrorMessage('Enter your email for sign-in and recovery.'); return; }
       if (newPassword.length < 6) {
         setErrorMessage('Password must be at least 6 characters.');
         return;
@@ -133,10 +134,10 @@ export const ClinicianAuthModal: React.FC = () => {
       setIsLoading(true);
       try {
         await signUpUsername(cleanUser, newPassword, {
-          email: newEmail.trim() || undefined,
+          email: newEmail.trim(),
           displayName: newDisplayName.trim() || `@${cleanUser}`,
-          credentials: newCredentials.trim() || 'Clinical Pharmacist',
-          institution: newInstitution.trim() || 'Clinical Practice Group'
+          credentials: newCredentials.trim() || 'Unverified',
+          institution: newInstitution.trim() || 'Not provided'
         });
         setSuccessMessage(`Account created successfully for @${cleanUser}! Personalized features unlocked.`);
         setTimeout(() => {
@@ -146,24 +147,22 @@ export const ClinicianAuthModal: React.FC = () => {
         console.error('Registration error:', err);
         let msg = err.message || 'Registration failed.';
         if (err.code === 'auth/email-already-in-use') {
-          msg = `Username or email is already registered. Please sign in or choose another username.`;
+          msg = `This email is already registered. Sign in or reset your password.`;
         }
         setErrorMessage(msg);
       } finally {
         setIsLoading(false);
       }
     } else if (authTab === 'forgot') {
-      if (!identifier.trim()) {
-        setErrorMessage('Please enter your email or registered username.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
+        setErrorMessage('Enter the email address used for registration.');
         return;
       }
       setIsLoading(true);
       try {
-        const targetEmail = identifier.includes('@')
-          ? identifier.trim()
-          : `${identifier.trim().toLowerCase()}@synthos.app`;
+        const targetEmail = identifier.trim();
         await resetPassword(targetEmail);
-        setSuccessMessage(`Password reset link sent to ${targetEmail}.`);
+        setSuccessMessage('If an account exists for that email, check your inbox and spam folder for a reset link.');
       } catch (err: any) {
         setErrorMessage(err.message || 'Unable to send password reset link.');
       } finally {
@@ -384,7 +383,7 @@ export const ClinicianAuthModal: React.FC = () => {
               <form onSubmit={handleAuthSubmit} className="space-y-3.5">
                 <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Username or Email
+                    Email or saved username on this device
                   </label>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
@@ -506,6 +505,7 @@ export const ClinicianAuthModal: React.FC = () => {
                       onChange={(e) => setNewCredentials(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:border-[#15803D]"
                     >
+                      <option value="">Not specified</option>
                       <option value="Clinical Pharmacist">Clinical Pharmacist (PharmD)</option>
                       <option value="Nephrologist">Nephrologist (MD/DO)</option>
                       <option value="Critical Care Specialist">Critical Care / ICU</option>
@@ -565,10 +565,10 @@ export const ClinicianAuthModal: React.FC = () => {
 
                 <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Email Address <span className="text-slate-400 font-normal">(Optional, for recovery)</span>
+                    Email Address <span className="text-slate-400 font-normal">(required for sign-in and recovery)</span>
                   </label>
                   <input
-                    type="email"
+                    type="email" required autoComplete="email"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     placeholder="sarah.chen@hospital.org"
@@ -605,13 +605,13 @@ export const ClinicianAuthModal: React.FC = () => {
               <form onSubmit={handleAuthSubmit} className="space-y-3">
                 <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Username or Email
+                    Registered email
                   </label>
                   <input
                     type="text"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="Enter your registered username or email"
+                    placeholder="Enter your registered email"
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs outline-none focus:border-[#15803D]"
                     required
                   />
