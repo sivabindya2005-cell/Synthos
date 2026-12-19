@@ -346,7 +346,7 @@ function AppContent() {
     <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#0D1926] text-[#1E3A5F] dark:text-[#D8E2ED] font-sans antialiased transition-colors">
       {/* Responsive Sidebar */}
       <Sidebar
-        currentTab={currentTab}
+        currentTab={currentTab === 'digital-twin' || currentTab === 'patient-twin' ? 'twin' : currentTab}
         onSelectTab={setCurrentTab}
         activePatient={activePatient}
         onOpenVideoIntro={() => setIsVideoIntroOpen(true)}
@@ -384,7 +384,7 @@ function AppContent() {
           )}
 
           {(currentTab === 'twin' || currentTab === 'digital-twin' || currentTab === 'patient-twin') && (
-            <DigitalTwinSimulationView
+            <DigitalTwinSimulationView key={activePatient.id}
               patient={activePatient}
               onOpenRenalMath={() => setIsRenalMathOpen(true)}
               onOpenProvenance={(id) => setActiveProvenanceId(id)}

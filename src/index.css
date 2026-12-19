@@ -206,3 +206,13 @@ main:has(.simulation-heading) :is(h3,h4){line-height:1.4}
  main:has(.simulation-heading) .flex.justify-between{flex-wrap:wrap;gap:6px}
  main:has(.simulation-heading) :is(button,span:not(.material-symbols-outlined)){white-space:normal;overflow-wrap:anywhere}
 }
+#case-tools:popover-open{display:grid;gap:6px;width:min(270px,94vw);max-height:calc(100dvh - 80px);overflow:auto}
+#case-tools button{display:flex;justify-content:flex-start;gap:10px;width:100%;min-height:42px;padding-inline:14px}
+@media(max-width:639px){
+ header:has(#case-tools) button{min-width:38px;min-height:40px;padding-inline:7px}
+ header:has(#case-tools) button[aria-label="Search workspace"]{padding-left:32px}
+}
+@container(max-width:580px){
+ .twin-tabs{flex-direction:column;align-items:stretch}
+ .twin-tabs button{min-height:44px;flex:auto}
+}

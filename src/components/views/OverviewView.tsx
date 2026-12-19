@@ -1,3 +1,5 @@
+import { ConcentrationProfile } from './ConcentrationProfile';
+import { calculateDeterministicPK } from '../../utils/clinicalMath';
 import React, { useState } from 'react';
 import { PatientCase } from '../../types/clinical';
 import { PATIENT_CASES } from '../../data/patientCases';
@@ -36,6 +38,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [showToast, setShowToast] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>('');
   const [showDoseReductionCurve, setShowDoseReductionCurve] = useState<boolean>(false);
+  const [profile, comparison] = React.useMemo(() => [1000, 500].map(doseMg =>
+    calculateDeterministicPK({
+      drugId: 'metformin', doseMg, intervalHours: 12, includeOralProfile: true,
+      age: patient.biometrics.age, sex: patient.biometrics.sex,
+      heightCm: patient.biometrics.heightCm, weightKg: patient.biometrics.weightKg,
+      scr: patient.organStatus.renal.scr, potassium: patient.organStatus.cardiovascular.potassium
+    })
+  ), [patient]);
 
   // Drag-and-drop workspace layout state
   const STORAGE_KEY = 'synthos_workspace_widget_layout_v2';
@@ -509,10 +519,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 show_chart
               </span>
               <span className="text-xs font-bold text-[#1E3A8A]">
-                Simulated Metformin Plasma Steady-State Concentration (Css)
+                Metformin example · 1000 mg every 12 hours
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setShowDoseReductionCurve(!showDoseReductionCurve)}
                 className="text-[10px] px-2 py-0.5 rounded bg-white border border-[#cbd5e1] hover:bg-[#FAF7F2] text-[#15803D] font-semibold transition-colors cursor-pointer"
@@ -520,81 +530,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 {showDoseReductionCurve ? 'Hide 500mg Simulation' : 'Simulate 500mg BID'}
               </button>
               <span className="text-[10px] font-bold text-[#92400e] bg-[#fef3c7] px-2 py-0.5 rounded">
-                Simulated Half-Life Extended: {patient.pkData.halfLifeBaseline} → {patient.pkData.halfLifeCurrent}
+                Model half-life {profile.halfLifeHours} h
               </span>
             </div>
           </div>
 
-          <div className="relative w-full h-36 bg-white rounded-lg p-2 border border-[#E5DDD0] overflow-hidden">
-            <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 680 120">
-              <defs>
-                <linearGradient id="curveFill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="#92400e" stopOpacity="0.25"></stop>
-                  <stop offset="100%" stopColor="#92400e" stopOpacity="0.0"></stop>
-                </linearGradient>
-                <linearGradient id="normalFill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="#15803D" stopOpacity="0.2"></stop>
-                  <stop offset="100%" stopColor="#15803D" stopOpacity="0.0"></stop>
-                </linearGradient>
-              </defs>
-
-              <line stroke="#fecaca" strokeDasharray="4,4" strokeWidth="1.5" x1="0" x2="680" y1="35" y2="35"></line>
-              <text className="text-[10px] font-bold" fill="#991b1b" x="5" y="28">
-                Upper Safety Threshold (2.5 mcg/mL - Lactic Acidosis Risk Zone)
-              </text>
-
-              <line stroke="#cbd5e1" strokeDasharray="2,2" strokeWidth="1" x1="0" x2="680" y1="75" y2="75"></line>
-              <text className="text-[10px]" fill="#4B6584" x="5" y="70">
-                Target Steady-State Range (1.0 - 2.0 mcg/mL)
-              </text>
-
-              <path
-                d="M 0,110 Q 70,50 140,80 T 280,75 T 420,78 T 560,76 T 680,75"
-                fill="none"
-                stroke="#15803D"
-                strokeWidth="2"
-              ></path>
-
-              <path
-                d="M 0,110 Q 60,15 130,42 T 260,32 T 400,28 T 540,26 T 680,24 L 680,120 L 0,120 Z"
-                fill="url(#curveFill)"
-              ></path>
-              <path
-                d="M 0,110 Q 60,15 130,42 T 260,32 T 400,28 T 540,26 T 680,24"
-                fill="none"
-                stroke="#92400e"
-                strokeWidth="2.5"
-              ></path>
-              <circle cx="540" cy="26" fill="#92400e" r="4.5"></circle>
-
-              {showDoseReductionCurve && (
-                <>
-                  <path
-                    d="M 0,110 Q 60,55 130,70 T 260,65 T 400,62 T 540,60 T 680,60"
-                    fill="none"
-                    stroke="#14b8a6"
-                    strokeWidth="2.5"
-                    strokeDasharray="4,3"
-                  ></path>
-                  <circle cx="540" cy="60" fill="#14b8a6" r="4"></circle>
-                  <text className="text-[10px] font-bold" fill="#15803D" x="380" y="55">
-                    Predicted Peak on 500mg BID: 1.45 mcg/mL (Safe Range)
-                  </text>
-                </>
-              )}
-            </svg>
-
-            <div className="absolute right-4 top-3 bg-white/95 backdrop-blur-xs rounded px-2.5 py-1 shadow-sm text-xs text-[#92400e] border border-[#fde68a]">
-              Current Predicted Peak: <strong>{patient.pkData.predictedPeak}</strong> ({patient.pkData.pctVsReference})
-            </div>
-          </div>
-
-          <div className="mt-2 flex items-center justify-between text-[11px] text-[#4B6584] font-mono">
-            <span>Dose Interval: 0h (Trough)</span>
-            <span>12h Steady State</span>
-            <span>24h multi-dose</span>
-            <span>36h prediction</span>
-          </div>
+          <ConcentrationProfile model={profile} comparison={showDoseReductionCurve ? comparison : undefined} comparisonLabel="500 mg" />
         </div>
       </div>
     </section>

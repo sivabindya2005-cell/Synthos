@@ -1,11 +1,11 @@
+import { ConcentrationProfile } from './ConcentrationProfile';
 import React, { useState, useMemo } from 'react';
 import { PatientCase } from '../../types/clinical';
 import {
   calculateCockcroftGault,
   calculateCKDEPI2021,
   calculateIBW,
-  generatePKPoints,
-  pointsToSvgPath,
+
   calculateDeterministicPK,
   validateClinicalInputs
 } from '../../utils/clinicalMath';
@@ -76,64 +76,29 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
   const baselineCg = calculateCockcroftGault(baselineState.age, baselineState.weightKg, baselineState.heightCm, baselineState.scr, baselineState.sex, true);
   const baselineEgfr = calculateCKDEPI2021(baselineState.age, baselineState.scr, baselineState.sex).egfr;
 
-  // Pharmacokinetic modeling
-  const simulatedHalfLife = useMemo(() => {
-    if (selectedDrug === 'metformin') {
-      // Metformin baseline t1/2 ~ 6.2h, inversely scaled with eGFR
-      return Number((6.2 * (85 / Math.max(15, egfr))).toFixed(1));
-    } else if (selectedDrug === 'warfarin') {
-      return pgxVariant.includes('*3/*3') ? 118 : 36;
-    } else if (selectedDrug === 'lisinopril') {
-      return Number((12.0 * (80 / Math.max(20, egfr))).toFixed(1));
-    }
-    return 12.4;
-  }, [selectedDrug, egfr, pgxVariant]);
-
-  const baselineHalfLife = useMemo(() => {
-    return Number((6.2 * (85 / Math.max(15, baselineEgfr))).toFixed(1));
-  }, [baselineEgfr]);
-
-  // Generate PK Curves
-  const activePoints = useMemo(() => {
-    return generatePKPoints(doseMg, simulatedHalfLife, 80, 36);
-  }, [doseMg, simulatedHalfLife]);
-
-  const baselinePoints = useMemo(() => {
-    return generatePKPoints(baselineState.doseMg, baselineHalfLife, 80, 36);
-  }, [baselineState.doseMg, baselineHalfLife]);
-
-  const activePath = pointsToSvgPath(activePoints);
-  const baselinePath = pointsToSvgPath(baselinePoints);
-
-  // Maximum peak in simulated 36h period
-  const activePeak = activePoints.reduce((max: number, p: { concentration: number }) => (p.concentration > max ? p.concentration : max), 0);
-  const baselinePeak = baselinePoints.reduce((max: number, p: { concentration: number }) => (p.concentration > max ? p.concentration : max), 0);
-
-  // Safety evaluations
-  const isMetforminLacticAcidosisZone = selectedDrug === 'metformin' && (egfr < 30 || (egfr < 45 && doseMg * (24 / intervalHours) > 1000));
-  const isHyperkalemiaRisk = potassium >= 5.0 && selectedDrug === 'lisinopril';
-  const isWarfarinBleedingRisk = selectedDrug === 'warfarin' && pgxVariant.includes('*3/*3') && doseMg >= 2.5;
-
-  // Causation reasoning string
-  const causationExplanation = useMemo(() => {
-    if (selectedDrug === 'metformin') {
-      if (egfr < 30) {
-        return `Filtration reduction (eGFR ${egfr} mL/min, SCr ${scr} mg/dL) slows renal tubular elimination: half-life is extended to ${simulatedHalfLife}h. Peak plasma concentration reaches ${activePeak.toFixed(2)} mcg/mL, triggering an absolute FDA contraindication due to high lactic acidosis risk.`;
-      } else if (egfr < 45) {
-        if (doseMg * (24 / intervalHours) > 1000) {
-          return `Renal clearance threshold exceeded: Patient's eGFR of ${egfr} mL/min cannot clear ${doseMg * (24 / intervalHours)} mg/day. Half-life is prolonged to ${simulatedHalfLife}h, yielding an elevated peak of ${activePeak.toFixed(2)} mcg/mL (+${Math.round(((activePeak - 1.8) / 1.8) * 100)}% vs reference). KDIGO 2023 mandates dose reduction to ≤1000 mg/day.`;
-        }
-        return `Appropriately adjusted dose: At ${doseMg * (24 / intervalHours)} mg/day in eGFR ${egfr} mL/min, steady-state peak remains at ${activePeak.toFixed(2)} mcg/mL within safe bounds. Recheck renal labs in 30 days.`;
-      }
-      return `Normal clearance range: eGFR of ${egfr} mL/min provides adequate renal elimination (t1/2 ${simulatedHalfLife}h, peak ${activePeak.toFixed(2)} mcg/mL).`;
-    } else if (selectedDrug === 'warfarin') {
-      if (pgxVariant.includes('*3/*3')) {
-        return `Pharmacogenomic enzyme deficiency: CYP2C9 *3/*3 reduces S-warfarin clearance by ~85%. At ${doseMg} mg/day, extreme hepatic accumulation occurs (t1/2 ${simulatedHalfLife}h), driving INR to supratherapeutic risk levels. CPIC recommends dose reduction to 1.0–1.5 mg/day or switching to a DOAC.`;
-      }
-      return `Wild-type CYP2C9 *1/*1 metabolism: standard clearance of S-warfarin expected.`;
-    }
-    return `Hemodynamic alteration: Lisinopril reduces intraglomerular pressure. Borderline serum potassium (${potassium} mEq/L) requires 14-day BMP surveillance.`;
-  }, [selectedDrug, egfr, scr, simulatedHalfLife, activePeak, doseMg, intervalHours, pgxVariant, potassium]);
+  const deterministicPK = useMemo(() => {
+    return calculateDeterministicPK({
+      drugId: selectedDrug, includeOralProfile: true,
+      doseMg,
+      intervalHours,
+      weightKg,
+      heightCm: baselineState.heightCm,
+      age,
+      sex: baselineState.sex,
+      scr,
+      potassium,
+      pgxVariant
+    });
+  }, [selectedDrug, doseMg, intervalHours, weightKg, baselineState.heightCm, age, baselineState.sex, scr, potassium, pgxVariant]);
+  const baselinePK = useMemo(() => calculateDeterministicPK({
+    ...baselineState, drugId: selectedDrug, includeOralProfile: true,
+    doseMg: baselineState.doseMg
+  }), [baselineState, selectedDrug]);
+  const simulatedHalfLife = deterministicPK.halfLifeHours;
+  const baselineHalfLife = baselinePK.halfLifeHours;
+  const activePeak = deterministicPK.peakSteadyStateCss;
+  const baselinePeak = baselinePK.peakSteadyStateCss;
+  const causationExplanation = `For this fictional case, the model estimates a half-life of ${simulatedHalfLife} hours and a steady-state peak of ${activePeak} mcg/mL for ${selectedDrug} (${doseMg} mg every ${intervalHours} hours). These estimates are for simulation only.`;
 
   const handleResetScenario = () => {
     setAge(baselineState.age);
@@ -164,21 +129,6 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
     });
   }, [age, weightKg, baselineState.heightCm, scr, potassium, doseMg, intervalHours]);
 
-  const deterministicPK = useMemo(() => {
-    return calculateDeterministicPK({
-      drugId: selectedDrug,
-      doseMg,
-      intervalHours,
-      weightKg,
-      heightCm: baselineState.heightCm,
-      age,
-      sex: baselineState.sex,
-      scr,
-      potassium,
-      pgxVariant
-    });
-  }, [selectedDrug, doseMg, intervalHours, weightKg, baselineState.heightCm, age, baselineState.sex, scr, potassium, pgxVariant]);
-
   // AI plain-language explanation state
   const [aiExplanation, setAiExplanation] = useState<string | null>(null);
   const [isExplaining, setIsExplaining] = useState<boolean>(false);
@@ -188,13 +138,25 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
   const [isSavingToCloud, setIsSavingToCloud] = useState<boolean>(false);
   const [activeOutputTab, setActiveOutputTab] = useState<'curve' | 'lineage' | 'ai'>('curve');
 
+  const explanationRequest = React.useRef<AbortController | null>(null);
+  React.useEffect(() => {
+    setAiExplanation(null);
+    setAiError(null);
+    setIsExplaining(false);
+    return () => explanationRequest.current?.abort();
+  }, [deterministicPK]);
+
   // Trigger AI plain-language explanation
   const handleExplainWithAI = async () => {
+    explanationRequest.current?.abort();
+    const request = new AbortController();
+    explanationRequest.current = request;
     setIsExplaining(true);
     setAiError(null);
     setActiveOutputTab('ai');
     try {
       const response = await fetch('/api/clinical-explain', {
+        signal: request.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -225,13 +187,15 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
       }
 
       const data = await response.json();
+      if (request.signal.aborted) return;
       setAiExplanation(data.explanation || data.fallback || 'Clinical explanation generated successfully.');
     } catch (err: any) {
+      if (request.signal.aborted) return;
       console.warn('AI Explanation call failed, using deterministic clinical notes:', err);
       setAiError('AI explanation unavailable. Reviewing deterministic mathematical lineage instead.');
       setAiExplanation(causationExplanation);
     } finally {
-      setIsExplaining(false);
+      if (!request.signal.aborted) setIsExplaining(false);
     }
   };
 
@@ -311,7 +275,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
       ['Predicted Peak Steady-State Css (mcg/mL)', deterministicPK.peakSteadyStateCss.toString()],
       ['Predicted Trough Steady-State Css (mcg/mL)', deterministicPK.troughSteadyStateCss.toString()],
       ['Predicted Average Steady-State Css (mcg/mL)', deterministicPK.averageSteadyStateCss.toString()],
-      ['AUC24 (mcg*h/mL)', deterministicPK.aucTau.toString()],
+      [`AUC over ${intervalHours}h (mcg*h/mL)`, deterministicPK.aucTau.toString()],
       ['Accumulation Ratio', deterministicPK.accumulationRatio.toString()],
       ['Safety Ceiling Exceeded', deterministicPK.safetyCeilingExceeded ? 'YES' : 'NO'],
       ['Mathematical Citation', deterministicPK.formulaMetadata.primaryReference],
@@ -337,9 +301,9 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
       const baselineHalfLifeNum = Number(baselineHalfLife) || 6.2;
       const simHalfLifeNum = Number(simulatedHalfLife) || 12.0;
 
-      const activeCeiling = isMetformin ? 2.5 : isWarfarin ? 3.0 : 5.2;
-      const isCeilingExceeded = isMetformin ? isMetforminLacticAcidosisZone : isWarfarin ? isWarfarinBleedingRisk : isHyperkalemiaRisk;
-      const activeSafetyFinding = causationExplanation;
+      const activeCeiling = deterministicPK.upperSafetyCeiling;
+      const isCeilingExceeded = deterministicPK.safetyCeilingExceeded;
+      const activeSafetyFinding = deterministicPK.safetyFinding;
 
       saveAnonymizedSimulationRecord({
         demographicDecade: `${Math.floor(age / 10) * 10}-${Math.floor(age / 10) * 10 + 9} Y`,
@@ -369,35 +333,43 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
           upperSafetyCeiling: Number(activeCeiling),
           safetyCeilingExceeded: isCeilingExceeded,
           primarySafetyFinding: activeSafetyFinding,
-          guidelineViolationCode: isCeilingExceeded ? (isMetformin ? 'KDIGO-MET-2023' : isWarfarin ? 'CPIC-WAR-2022' : 'KDIGO-LIS-2021') : undefined
+          guidelineViolationCode: isCeilingExceeded ? deterministicPK.guidelineCode : undefined
         },
         clinicianRationale: rationaleText || lastChangedParam || 'Interactive simulation titration trial',
         sourceType: 'interactive-simulator'
       });
 
-      setLogNotification(`Simulation snapshot recorded to private database (${drugGenericName} • ${doseMg}mg)`);
+      setLogNotification(`Simulation snapshot recorded (${drugGenericName} • ${doseMg}mg)`);
       setTimeout(() => setLogNotification(null), 3500);
     } catch (e) {
       console.warn('Telemetry log caught:', e);
     }
   };
 
+  // Record only after React has committed the new preset and recalculated its outputs.
+  const [pendingLog, setPendingLog] = useState<string | null>(null);
+  React.useEffect(() => {
+    if (!pendingLog) return;
+    recordCurrentSimulationTelemetry(pendingLog);
+    setPendingLog(null);
+  }, [pendingLog]);
+
   const handlePresetSelect = (preset: 'aki' | 'baseline' | 'dose-reduction' | 'normal') => {
     if (preset === 'aki') {
       setScr(2.6);
       setPotassium(5.5);
       setLastChangedParam('Preset applied: Acute Kidney Injury (AKI) Insult (SCr 2.6, K+ 5.5)');
-      setTimeout(() => recordCurrentSimulationTelemetry('AKI Insult applied: SCr escalated to 2.6 mg/dL, K+ 5.5 mEq/L'), 100);
+      setPendingLog('AKI Insult applied: SCr escalated to 2.6 mg/dL, K+ 5.5 mEq/L');
     } else if (preset === 'dose-reduction') {
       setDoseMg(500);
       setIntervalHours(12);
       setLastChangedParam('Preset applied: KDIGO Guideline Dose Reduction (500mg BID)');
-      setTimeout(() => recordCurrentSimulationTelemetry('KDIGO dose reduction applied: 500mg BID safety protocol'), 100);
+      setPendingLog('KDIGO dose reduction applied: 500mg BID safety protocol');
     } else if (preset === 'normal') {
       setScr(0.9);
       setPotassium(4.2);
       setLastChangedParam('Preset applied: Normal Renal Clearance (SCr 0.9, K+ 4.2)');
-      setTimeout(() => recordCurrentSimulationTelemetry('Restored normal renal clearance baseline: SCr 0.9 mg/dL'), 100);
+      setPendingLog('Restored normal renal clearance baseline: SCr 0.9 mg/dL');
     } else {
       handleResetScenario();
     }
@@ -546,8 +518,8 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
 
       {/* Preset Scenario Quick Bar */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-[#E5DDD0] dark:border-slate-800 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs transition-colors">
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold text-[#4B6584] dark:text-slate-400 uppercase font-mono tracking-wider">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="shrink-0 text-[10px] font-bold text-[#4B6584] dark:text-slate-400 uppercase font-mono tracking-wider">
             Educational Presets:
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -628,7 +600,6 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                 const drug = e.target.value;
                 setSelectedDrug(drug);
                 if (drug === 'metformin') setDoseMg(1000);
-                if (drug === 'empagliflozin') setDoseMg(10);
                 if (drug === 'lisinopril') setDoseMg(20);
                 if (drug === 'warfarin') setDoseMg(5);
                 setLastChangedParam(`Selected drug: ${drug.toUpperCase()}`);
@@ -636,7 +607,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               className="w-full p-2 text-xs rounded border border-[#DDD4C5] dark:border-slate-700 bg-[#FAF7F2] dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium outline-none focus:border-[#15803D]"
             >
               <option value="metformin">Metformin HCl (Biguanide Antidiabetic - Renal Excretion)</option>
-              <option value="empagliflozin">Empagliflozin (SGLT2 Inhibitor - Cardiorenal Protection)</option>
+              <option disabled value="empagliflozin">Model unavailable · Empagliflozin (SGLT2 Inhibitor - Cardiorenal Protection)</option>
               <option disabled value="lisinopril">Model unavailable · Lisinopril (ACE Inhibitor - Intraglomerular Hemodynamics)</option>
               <option disabled value="warfarin">Model unavailable · Warfarin Sodium (VKA Anticoagulant - CYP2C9 Genotype)</option>
             </select>
@@ -651,7 +622,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                   type="number"
                   value={doseMg}
                   step={selectedDrug === 'warfarin' ? 1.25 : 250}
-                  min={selectedDrug === 'warfarin' ? 1 : 250}
+                  min={250}
                   max={selectedDrug === 'warfarin' ? 10 : 2500}
                   onChange={(e) => {
                     const val = Number(e.target.value);
@@ -892,7 +863,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
           <div className="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 text-white space-y-2 border border-slate-800 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-mono text-teal-300 uppercase tracking-wider font-bold">
-                Mechanistic Parameter Causation Engine
+                    Simulation summary
               </span>
               <span className="text-[10px] text-slate-400 font-mono">
                 {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
@@ -910,7 +881,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               <span className={`text-2xl font-bold font-mono mt-1 block ${
                 egfr < 30 ? 'text-[#DC2626] dark:text-rose-400' : egfr < 45 ? 'text-amber-700 dark:text-amber-400' : 'text-[#15803D] dark:text-teal-300'
               }`}>
-                {egfr} <span className="text-xs font-normal text-[#4B6584] dark:text-slate-400">mL/min</span>
+                {egfr} <span className="text-xs font-normal text-[#4B6584] dark:text-slate-400">mL/min/1.73m²</span>
               </span>
               <span className="text-[11px] text-[#4B6584] dark:text-slate-400">
                 {egfr < 30 ? 'Stage 4 / 5 (Severe)' : egfr < 45 ? 'Stage 3b (Moderate)' : egfr < 60 ? 'Stage 3a (Mild)' : 'Normal Function'}
@@ -973,7 +944,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
             </div>
 
             <div className="bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-[#E5DDD0] dark:border-slate-800">
-              <span className="text-[9px] uppercase font-bold text-slate-400 block">24h Exposure (AUC)</span>
+              <span className="text-[9px] uppercase font-bold text-slate-400 block">{intervalHours}h exposure (AUC)</span>
               <span className="text-sm font-bold text-[#1E3A8A] dark:text-slate-100 mt-0.5 block">
                 {deterministicPK.aucTau} mcg·h/mL
               </span>
@@ -984,7 +955,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
           </div>
 
           {/* Interactive Output Tabs */}
-          <div className="flex items-center gap-2 border-b border-[#E5DDD0] dark:border-slate-700 text-xs">
+          <div className="twin-tabs flex items-center gap-2 border-b border-[#E5DDD0] dark:border-slate-700 text-xs">
             <button
               onClick={() => setActiveOutputTab('curve')}
               className={`px-3 py-2 font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
@@ -994,7 +965,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">show_chart</span>
-              <span>Plasma Concentration Curve (Css)</span>
+                <span>Concentration curve</span>
             </button>
 
             <button
@@ -1033,7 +1004,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                       Simulated Steady-State Plasma Curve (Css) — 36h Multi-Dose Profile
                     </h3>
                     <span className="text-[11px] text-[#4B6584] dark:text-slate-400">
-                      Model: Deterministic 1-Compartment oral absorption with repeated dosing every {intervalHours}h
+                      {deterministicPK.modelUsed} · Every {intervalHours}h
                     </span>
                   </div>
 
@@ -1057,74 +1028,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                   </div>
                 </div>
 
-                {/* SVG Plot */}
-                <div className="relative w-full h-44 bg-[#FAF7F2] dark:bg-slate-950/80 rounded-lg p-2 border border-[#E5DDD0] dark:border-slate-800 overflow-hidden">
-                  <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 680 120">
-                    <defs>
-                      <linearGradient id="activeGradient" x1="0" x2="0" y1="0" y2="1">
-                        <stop offset="0%" stopColor={isMetforminLacticAcidosisZone ? '#991b1b' : '#15803D'} stopOpacity="0.25" />
-                        <stop offset="100%" stopColor={isMetforminLacticAcidosisZone ? '#991b1b' : '#15803D'} stopOpacity="0.0" />
-                      </linearGradient>
-                    </defs>
-
-                    {/* Upper Safety Threshold */}
-                    <line stroke="#fecaca" strokeDasharray="4,4" strokeWidth="1.5" x1="0" x2="680" y1="35" y2="35" />
-                    <text className="text-[10px] font-bold" fill="#991b1b" x="8" y="28">
-                      Upper Safety Threshold ({deterministicPK.upperSafetyCeiling} mcg/mL)
-                    </text>
-
-                    {/* Target Steady-State Range */}
-                    <line stroke="#cbd5e1" strokeDasharray="2,2" strokeWidth="1" x1="0" x2="680" y1="75" y2="75" />
-                    <text className="text-[10px]" fill="#64748b" x="8" y="70">
-                      Target Therapeutic Window (1.0 - 2.0 mcg/mL)
-                    </text>
-
-                    {/* Baseline Scenario Curve if Compare Mode */}
-                    {isCompareMode && (
-                      <path
-                        d={baselinePath}
-                        fill="none"
-                        stroke="#94a3b8"
-                        strokeWidth="2"
-                        strokeDasharray="4,3"
-                      />
-                    )}
-
-                    {/* Active Simulated Curve */}
-                    <path
-                      d={activePath}
-                      fill="none"
-                      stroke={deterministicPK.safetyCeilingExceeded ? '#DC2626' : '#15803D'}
-                      strokeWidth="2.5"
-                    />
-
-                    {/* Peak point indicator */}
-                    <circle
-                      cx={540}
-                      cy={Math.max(10, 110 - (activePeak / 3.2) * 100)}
-                      fill={deterministicPK.safetyCeilingExceeded ? '#DC2626' : '#15803D'}
-                      r="4.5"
-                    />
-                  </svg>
-
-                  <div className="absolute right-4 top-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs rounded px-2.5 py-1 text-xs border border-[#E5DDD0] dark:border-slate-800 shadow-2xs font-mono">
-                    Predicted Peak: <strong className={deterministicPK.safetyCeilingExceeded ? 'text-[#DC2626] dark:text-rose-400' : 'text-[#15803D] dark:text-teal-300'}>
-                      {deterministicPK.peakSteadyStateCss} mcg/mL
-                    </strong>
-                    {isCompareMode && (
-                      <span className="text-[#4B6584] ml-2">
-                        (Baseline: {baselinePeak.toFixed(2)})
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-[11px] font-mono text-[#4B6584] dark:text-slate-400">
-                  <span>0h (Trough)</span>
-                  <span>12h Interval Dose</span>
-                  <span>24h Steady State</span>
-                  <span>36h Model Projection</span>
-                </div>
+                <ConcentrationProfile model={deterministicPK} comparison={isCompareMode ? baselinePK : undefined} />
               </div>
 
               {/* Scenario Comparison Table if active */}
@@ -1140,7 +1044,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                     </span>
                   </div>
 
-                  <table className="w-full text-left border-collapse">
+                  <div className="overflow-x-auto" tabIndex={0} aria-label="Scenario comparison"><table className="w-full min-w-[440px] text-left border-collapse">
                     <thead>
                       <tr className="border-b border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-300 font-mono text-[10px] uppercase">
                         <th className="py-1.5">Biomarker / Output</th>
@@ -1151,9 +1055,9 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                     </thead>
                     <tbody className="divide-y divide-indigo-100 dark:divide-indigo-900/40 font-mono text-xs">
                       <tr>
-                        <td className="py-1.5 text-[#1E3A5F] dark:text-slate-300 font-sans">eGFR (CKD-EPI)</td>
-                        <td className="py-1.5 text-[#1E3A5F] dark:text-slate-400">{baselineEgfr} mL/min</td>
-                        <td className="py-1.5 font-bold text-[#1E3A8A] dark:text-slate-100">{egfr} mL/min</td>
+                        <td className="py-1.5 text-[#1E3A5F] dark:text-slate-300 font-sans">eGFR (mL/min/1.73m²)</td>
+                        <td className="py-1.5 text-[#1E3A5F] dark:text-slate-400">{baselineEgfr}</td>
+                        <td className="py-1.5 font-bold text-[#1E3A8A] dark:text-slate-100">{egfr}</td>
                         <td className={`py-1.5 text-right font-bold ${egfr < baselineEgfr ? 'text-[#DC2626] dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
                           {egfr - baselineEgfr > 0 ? `+${egfr - baselineEgfr}` : `${egfr - baselineEgfr}`} mL/min
                         </td>
@@ -1183,7 +1087,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                         </td>
                       </tr>
                     </tbody>
-                  </table>
+                  </table></div>
                 </div>
               )}
             </div>

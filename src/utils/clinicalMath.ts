@@ -342,6 +342,7 @@ export interface DeterministicPKResult {
   keHourInv: number;
   halfLifeHours: number;
   halfLifeChangeFactor: number;
+  oralProfile?: number[];
   peakSteadyStateCss: number;
   troughSteadyStateCss: number;
   averageSteadyStateCss: number;
@@ -400,6 +401,7 @@ export function calculateDeterministicPK(params: {
   routeOverride?: 'IV Bolus' | 'IV Infusion' | 'Oral';
   modelOverride?: PKModelType;
   infusionTimeHours?: number;
+  includeOralProfile?: boolean;
 }): DeterministicPKResult {
   const {
     drugId,
@@ -474,6 +476,7 @@ export function calculateDeterministicPK(params: {
   const accumulationR = 1 / (1 - Math.exp(-ke * intervalHours));
 
   // Steady-state concentrations
+  let oralProfile: number[] | undefined;
   let cMaxSS = 0;
   let cMinSS = 0;
   let cAvgSS = (F * doseMg) / (totalCL * intervalHours);
@@ -489,12 +492,14 @@ export function calculateDeterministicPK(params: {
     cMinSS = cMaxSS * Math.exp(-ke * (intervalHours - tInf));
   } else if (modelUsed === 'First-Order Oral Absorption') {
     // Oral steady-state with first-order absorption
+    let atTime: (hours: number) => number;
     if (Math.abs(ka - ke) <= 1e-7 * ke) {
       // Limit of the repeated oral dose sum as ka approaches ke.
       const carry = intervalHours / Math.expm1(ke * intervalHours);
       const peakTime = 1 / ke - carry;
       const factor = F * doseMg * ke * accumulationR / vdLiters;
-      cMaxSS = factor * (peakTime + carry) * Math.exp(-ke * peakTime);
+      atTime = hours => factor * (hours + carry) * Math.exp(-ke * hours);
+      cMaxSS = atTime(peakTime);
       cMinSS = factor * carry;
     } else {
       // Time to peak steady-state tmax,ss
@@ -503,15 +508,18 @@ export function calculateDeterministicPK(params: {
       ) / (ka - ke);
       const safeTMax = Math.max(0, Math.min(intervalHours, tMaxSS));
 
-      cMaxSS = (F * doseMg * ka / (vdLiters * (ka - ke))) * (
-        (Math.exp(-ke * safeTMax) / (1 - Math.exp(-ke * intervalHours))) -
-        (Math.exp(-ka * safeTMax) / (1 - Math.exp(-ka * intervalHours)))
+      atTime = hours => (F * doseMg * ka / (vdLiters * (ka - ke))) * (
+        (Math.exp(-ke * hours) / (1 - Math.exp(-ke * intervalHours))) -
+        (Math.exp(-ka * hours) / (1 - Math.exp(-ka * intervalHours)))
       );
-      cMinSS = (F * doseMg * ka / (vdLiters * (ka - ke))) * (
-        (Math.exp(-ke * intervalHours) / (1 - Math.exp(-ke * intervalHours))) -
-        (Math.exp(-ka * intervalHours) / (1 - Math.exp(-ka * intervalHours)))
-      );
+      cMaxSS = atTime(safeTMax);
+      cMinSS = atTime(intervalHours);
     }
+    if (params.includeOralProfile) {
+      // 36 hours at six-minute resolution, starting immediately before a dose.
+      oralProfile = Array.from({ length: 361 }, (_, i) => atTime((i / 10) % intervalHours));
+    }
+
   } else {
     throw new RangeError('Nonlinear kinetics require a separately validated model');
   }
@@ -576,6 +584,7 @@ export function calculateDeterministicPK(params: {
     keHourInv: Number(ke.toFixed(4)),
     halfLifeHours: Number(tHalf.toFixed(2)),
     halfLifeChangeFactor: tHalfRatio,
+    ...(oralProfile && { oralProfile }),
     peakSteadyStateCss: Number(cMaxSS.toFixed(2)),
     troughSteadyStateCss: Number(cMinSS.toFixed(2)),
     averageSteadyStateCss: Number(cAvgSS.toFixed(2)),
@@ -930,6 +939,24 @@ export function runClinicalMathTests(): { allPassed: boolean; results: UnitTestR
     expected: 'Detected Email, Phone, and MRN',
     actual: `Stripped: ${phiTest.warnings.length} identifier patterns found`
   });
+
+  for (const intervalHours of [8, 12, 24]) {
+    const pk = calculateDeterministicPK({
+      drugId: 'metformin', doseMg: 1000, intervalHours, includeOralProfile: true,
+      weightKg: 86.4, heightCm: 175, age: 62, sex: 'Male', scr: 1.8, potassium: 4.8
+    });
+    const samples = pk.oralProfile ?? [];
+    const peak = Math.max(...samples);
+    results.push({
+      name: `36-hour oral profile, interval ${intervalHours}h`,
+      passed: samples.length === 361 && samples.every(Number.isFinite) &&
+        samples[0] === samples[intervalHours * 10] &&
+        Math.abs(samples[0] - pk.troughSteadyStateCss) < 0.006 &&
+        Math.abs(peak - pk.peakSteadyStateCss) < 0.01,
+      expected: `Peak ${pk.peakSteadyStateCss}, trough ${pk.troughSteadyStateCss}`,
+      actual: `Peak ${peak}, trough ${samples[0]}`
+    });
+  }
 
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
