@@ -1,0 +1,1 @@
+Material Symbols Outlined from Google, distributed under Apache 2.0. Modified with fontTools to fix opsz=24, wght=400 and GRAD=0. The FILL axis remains variable. See material-symbols-LICENSE.txt.

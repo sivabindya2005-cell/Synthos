@@ -44,6 +44,12 @@ import { exportPatientTwinToPdf } from './utils/clinicalPdfExport';
 
 function AppContent() {
   const [currentTab, setCurrentTab] = useState<string>('home');
+  const workspace = React.useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    workspace.current?.scrollTo(0, 0);
+  }, [currentTab]);
+
   const [patientRegistry, setPatientRegistry] = useState<Record<string, PatientCase>>(PATIENT_CASES);
   const [activePatientId, setActivePatientId] = useState<string>('DEMO-PT-0241');
 
@@ -375,7 +381,7 @@ function AppContent() {
         />
 
         {/* Dynamic View Canvas */}
-        <main data-screen={currentTab} className="flex-1 pt-20 pb-14 w-full px-4 sm:px-6 bg-[#FAF7F2] dark:bg-[#0D1926] overflow-y-auto transition-colors">
+        <main ref={workspace} data-screen={currentTab} className="flex-1 pt-20 pb-14 w-full px-4 sm:px-6 bg-[#FAF7F2] dark:bg-[#0D1926] overflow-y-auto transition-colors">
           {currentTab === 'guided-wizard' && (
             <GuidedSimulationWizard
               onSwitchToWorkstation={() => setCurrentTab('digital-twin')}

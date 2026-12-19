@@ -998,10 +998,10 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
           {activeOutputTab === 'curve' && (
             <div className="space-y-4 animate-fade-in">
               <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-[#E5DDD0] dark:border-slate-800 shadow-2xs space-y-3 transition-colors">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-['Plus_Jakarta_Sans'] font-semibold text-sm text-[#1E3A8A] dark:text-slate-100">
-                      Simulated Steady-State Plasma Curve (Css) — 36h Multi-Dose Profile
+                      Steady-state concentration over 36 hours
                     </h3>
                     <span className="text-[11px] text-[#4B6584] dark:text-slate-400">
                       {deterministicPK.modelUsed} · Every {intervalHours}h
@@ -1011,7 +1011,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                   <div className="flex items-center gap-2">
                     {isCompareMode && (
                       <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
-                        Dual-Curve Overlay Active
+                        Comparison
                       </span>
                     )}
                     <button
@@ -1020,7 +1020,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                         else if (selectedDrug === 'lisinopril') onOpenProvenance('prov-lis-acei');
                         else onOpenProvenance('prov-pk-model-met');
                       }}
-                      className="text-xs text-[#15803D] dark:text-teal-300 hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
+                      className="text-xs text-[#15803D] dark:text-teal-300 hover:underline font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       <span>Provenance</span>
                       <span className="material-symbols-outlined text-[14px]">open_in_new</span>
@@ -1044,13 +1044,13 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                     </span>
                   </div>
 
-                  <div className="overflow-x-auto" tabIndex={0} aria-label="Scenario comparison"><table className="w-full min-w-[440px] text-left border-collapse">
+                  <div className="scenario-comparison overflow-x-auto"><table aria-label="Scenario comparison" className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-300 font-mono text-[10px] uppercase">
                         <th className="py-1.5">Biomarker / Output</th>
-                        <th className="py-1.5">Baseline Case</th>
-                        <th className="py-1.5">Modified Scenario</th>
-                        <th className="py-1.5 text-right">Net Variance</th>
+                        <th className="py-1.5">Baseline</th>
+                        <th className="py-1.5">Modified</th>
+                        <th className="py-1.5 text-right">Change</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-indigo-100 dark:divide-indigo-900/40 font-mono text-xs">
@@ -1059,7 +1059,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
                         <td className="py-1.5 text-[#1E3A5F] dark:text-slate-400">{baselineEgfr}</td>
                         <td className="py-1.5 font-bold text-[#1E3A8A] dark:text-slate-100">{egfr}</td>
                         <td className={`py-1.5 text-right font-bold ${egfr < baselineEgfr ? 'text-[#DC2626] dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
-                          {egfr - baselineEgfr > 0 ? `+${egfr - baselineEgfr}` : `${egfr - baselineEgfr}`} mL/min
+                          {egfr - baselineEgfr > 0 ? `+${egfr - baselineEgfr}` : `${egfr - baselineEgfr}`}
                         </td>
                       </tr>
                       <tr>

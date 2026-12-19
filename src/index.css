@@ -98,8 +98,27 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--text-heading);
 }
 
-/* Material symbol baseline alignment */
+/* Keep navigation usable while fonts load or external CDNs are unavailable. */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  src: url('/fonts/symbols.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
 .material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 22px;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  direction: ltr;
+  width: 1em;
+  flex-shrink: 0;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
   vertical-align: middle;
   line-height: 1;
@@ -215,4 +234,12 @@ main:has(.simulation-heading) :is(h3,h4){line-height:1.4}
 @container(max-width:580px){
  .twin-tabs{flex-direction:column;align-items:stretch}
  .twin-tabs button{min-height:44px;flex:auto}
+}
+.scenario-comparison{container-type:inline-size}
+@container (max-width:440px){
+ .scenario-comparison :is(table,thead,tbody){display:block}
+ .scenario-comparison tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .scenario-comparison tr>:first-child{grid-column:1/-1;font-weight:700;padding-bottom:0}
+ .scenario-comparison th:first-child{position:absolute;clip-path:inset(50%)}
+ .scenario-comparison td{overflow-wrap:anywhere}
 }
