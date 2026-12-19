@@ -1,18 +1,15 @@
-import {startGoogleRedirect, finishGoogleRedirect} from '../../firebase';
 import React, { useState } from 'react';
 import { useClinicianAuth } from '../../context/AuthContext';
 
-const redirectOutcome = finishGoogleRedirect();
 export const ClinicianAuthModal: React.FC = () => {
   const {
-    isAuthModalOpen, openAuthModal,
+    isAuthModalOpen,
     closeAuthModal,
-    signInGoogle,
     signInUsername,
     signUpUsername,
     resetPassword,
     enableGuestMode,
-    enableDemoAuth,
+
     isAuthenticated,
     clinician,
     profile,
@@ -23,7 +20,7 @@ export const ClinicianAuthModal: React.FC = () => {
   } = useClinicianAuth();
 
   const [authTab, setAuthTab] = useState<'signin' | 'signup' | 'forgot'>('signin');
-  
+
   // Sign In fields
   const [identifier, setIdentifier] = useState(
     () => localStorage.getItem('synthos_last_username') || ''
@@ -44,43 +41,7 @@ export const ClinicianAuthModal: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  React.useEffect(() => {
-    let active = true
-    redirectOutcome.then(message => {
-      if (active && message) { openAuthModal(); setErrorMessage(message) }
-    })
-    const restore = () => setIsLoading(false)
-    window.addEventListener('pageshow', restore)
-    return () => { active=false; window.removeEventListener('pageshow', restore) }
-  }, [])
-
   if (!isAuthModalOpen) return null;
-
-  const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      await signInGoogle();
-      closeAuthModal();
-    } catch (err: any) {
-      console.error('Google Sign-In Error:', err);
-      let msg = err.message || 'Google sign-in could not be completed.';
-      if (err.code === 'auth/unauthorized-domain') {
-        msg = 'Google sign-in is unavailable on this host. The project owner must authorize ' + location.hostname + ' in Firebase Authentication.';
-      } else if (err.code === 'auth/popup-blocked') {
-        msg = 'Sign-in popup was blocked by your browser. Try “Use Google in this tab” below.';
-      } else if (err.code === 'auth/popup-closed-by-user') {
-        msg = 'Google did not finish signing in. Try “Use Google in this tab” below.';
-      } else if (err.code === 'auth/cancelled-popup-request') {
-        msg = 'Sign-in was cancelled. Please try again.';
-      } else if (err.code === 'auth/operation-not-allowed') {
-        msg = 'Google provider is not configured. Please use Username & Password.';
-      }
-      setErrorMessage(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,7 +163,7 @@ export const ClinicianAuthModal: React.FC = () => {
           <p className="text-xs text-slate-300 mt-1 leading-relaxed">
             {isAuthenticated
               ? `Signed in as @${clinician.username || 'clinician'} · ${clinician.name}`
-              : 'Create an account with your username and password to access personalized patient twins, custom titration rules, and cloud dossiers.'}
+              : 'Use your email and password to save fictional cases across devices. Already have an account? Choose Reset to set a password for your registered email.'}
           </p>
         </div>
 
@@ -383,7 +344,7 @@ export const ClinicianAuthModal: React.FC = () => {
               <form onSubmit={handleAuthSubmit} className="space-y-3.5">
                 <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Email or saved username on this device
+                    Email address or saved username
                   </label>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
@@ -393,7 +354,7 @@ export const ClinicianAuthModal: React.FC = () => {
                       type="text"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="e.g. dr_alex or alex@hospital.org"
+                      placeholder="you@example.com"
                       className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:border-[#15803D] focus:ring-1 focus:ring-[#15803D]"
                       required
                       autoComplete="username"
@@ -450,7 +411,7 @@ export const ClinicianAuthModal: React.FC = () => {
                   ) : (
                     <span className="material-symbols-outlined text-[16px]">lock_open</span>
                   )}
-                  <span>Sign In &amp; Access Personalized Features</span>
+                  <span>Sign in with email</span>
                 </button>
               </form>
             )}
@@ -595,7 +556,7 @@ export const ClinicianAuthModal: React.FC = () => {
                   className="w-full py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-60"
                 >
                   {isLoading && <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>}
-                  <span>Create Account &amp; Unlock Personalized Features</span>
+                  <span>Create account</span>
                 </button>
               </form>
             )}
@@ -608,7 +569,7 @@ export const ClinicianAuthModal: React.FC = () => {
                     Registered email
                   </label>
                   <input
-                    type="text"
+                    type="email" autoComplete="email"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="Enter your registered email"
@@ -627,72 +588,7 @@ export const ClinicianAuthModal: React.FC = () => {
               </form>
             )}
 
-            {/* Google Alternative & Instant Access */}
             <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
-                <span className="text-[10px] font-mono text-slate-400 uppercase">Or Continue With</span>
-                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
-              </div>
-
-              {/* Google Button */}
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                disabled={isLoading}
-                className="w-full py-2 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-2xs disabled:opacity-60"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24">
-                  <path
-                    fill="#4285F4"
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                  />
-                </svg>
-                <span>Continue with Google</span>
-              </button>
-
-              <button type="button" disabled={isLoading} className="w-full py-3 underline text-sm font-semibold text-teal-700 dark:text-teal-300 cursor-pointer" onClick={async () => {
-                setIsLoading(true)
-                setErrorMessage(null)
-                try { await startGoogleRedirect() }
-                catch { setErrorMessage('Could not open Google. Open Synthos directly in your browser and try again.'); setIsLoading(false) }
-              }}>Use Google in this tab</button>
-              <p className="text-xs text-center">This reloads Synthos. Save any work first.</p>
-
-              {/* 1-Click Verified Role Access */}
-              <div className="space-y-1.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-mono text-center">
-                  Demo only · fictional account
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => enableDemoAuth('user')}
-                    className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-left transition-all hover:scale-[1.01] cursor-pointer shadow-xs"
-                  >
-                    <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
-                      <span className="material-symbols-outlined text-[15px]">medical_services</span>
-                      <span>@elena_pharmd</span>
-                    </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Dr. Elena Ramos</div>
-                  </button>
-
-                  
-                </div>
-              </div>
-
               {/* Guest Sandbox mode */}
               <div className="text-center pt-1">
                 <button
@@ -700,7 +596,7 @@ export const ClinicianAuthModal: React.FC = () => {
                   onClick={enableGuestMode}
                   className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white font-medium underline cursor-pointer"
                 >
-                  Continue as Guest (Evaluation sandbox without cloud saving)
+                  Continue as guest · No cloud saving
                 </button>
               </div>
             </div>

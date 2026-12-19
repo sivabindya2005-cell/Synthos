@@ -1,8 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
-  GoogleAuthProvider,
-  signInWithPopup, getRedirectResult, signInWithRedirect,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -34,8 +32,6 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 // Initialize Auth
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 // Initialize Firestore
 const databaseId = (firebaseConfig as any).firestoreDatabaseId;
@@ -122,42 +118,6 @@ export interface ClinicianFeedbackEntry {
 // ==========================================
 // AUTHENTICATION SERVICES
 // ==========================================
-
-const redirectKey = 'synthos-google-return-v1'
-export async function startGoogleRedirect() {
-  sessionStorage.setItem(redirectKey, 'pending')
-  try {
-    await signInWithRedirect(auth, googleProvider)
-  } catch (error) {
-    sessionStorage.removeItem(redirectKey)
-    throw error
-  }
-}
-
-export async function finishGoogleRedirect() {
-  try {
-    if (sessionStorage.getItem(redirectKey) !== 'pending') return
-    sessionStorage.removeItem(redirectKey)
-  } catch { return }
-  try {
-    const result = await getRedirectResult(auth)
-    if (result) {
-      void logAuditEvent(result.user.uid, 'AUTH_LOGIN', 'Signed in via Google redirect')
-      return
-    }
-    await auth.authStateReady()
-    if (auth.currentUser) return
-  } catch {
-    // Never log OAuth responses or credentials.
-  }
-  return 'Google did not return a completed session. Open Synthos directly in Chrome or Safari and try the popup, or use email sign-in.'
-}
-
-export async function signInWithGoogle(): Promise<FirebaseUser> {
-  const result = await signInWithPopup(auth, googleProvider);
-  void logAuditEvent(result.user.uid, 'AUTH_LOGIN', 'Signed in via Google OAuth');
-  return result.user;
-}
 
 export async function loginWithEmail(email: string, pass: string): Promise<FirebaseUser> {
   const result = await signInWithEmailAndPassword(auth, email.trim(), pass);

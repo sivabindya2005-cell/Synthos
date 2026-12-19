@@ -375,7 +375,7 @@ function AppContent() {
         />
 
         {/* Dynamic View Canvas */}
-        <main className="flex-1 pt-20 pb-14 w-full px-4 sm:px-6 bg-[#FAF7F2] dark:bg-[#0D1926] overflow-y-auto transition-colors">
+        <main data-screen={currentTab} className="flex-1 pt-20 pb-14 w-full px-4 sm:px-6 bg-[#FAF7F2] dark:bg-[#0D1926] overflow-y-auto transition-colors">
           {currentTab === 'guided-wizard' && (
             <GuidedSimulationWizard
               onSwitchToWorkstation={() => setCurrentTab('digital-twin')}

@@ -174,3 +174,35 @@ body:has(.preview-strip){padding-bottom:calc(52px + env(safe-area-inset-bottom))
  .preview-header button{padding:8px;white-space:normal;min-height:44px}
  .preview-header~*{overflow-wrap:anywhere}
 }
+/* Shared case dashboard and simulator */
+main:is([data-screen=overview],[data-screen=twin],[data-screen=digital-twin],[data-screen=patient-twin]){
+  container-type:inline-size;
+  padding-bottom:calc(6rem + env(safe-area-inset-bottom));
+}
+.simulation-heading{
+  background:linear-gradient(115deg,#102841,#114552);
+  border:1px solid #255361;
+  box-shadow:0 5px 14px #0c344010;
+}
+.simulation-heading :is(h1,h2){font-size:clamp(1.4rem,2.6cqw,1.9rem);line-height:1.2;letter-spacing:-.025em;margin:.35rem 0;color:white}
+.simulation-heading p{max-width:62ch;color:#dce9ed;font-size:.875rem;line-height:1.5}
+.simulation-heading button{min-height:40px}
+.simulation-heading>div>div{flex-wrap:wrap}
+main:has(.simulation-heading) :is(.grid,.flex)>*{min-width:0}
+main:has(.simulation-heading) :is(input,select){max-width:100%}
+main:has(.simulation-heading) :is(h3,h4){line-height:1.4}
+@container (max-width: 680px){
+ .simulation-heading{padding:16px;overflow-wrap:anywhere}
+ .simulation-heading button{white-space:normal;min-height:44px}
+ main:has(.simulation-heading) :is(.grid-cols-3,.grid-cols-4){grid-template-columns:repeat(2,minmax(0,1fr))}
+ main:has(.simulation-heading) :is(h3,h4,p,label){overflow-wrap:anywhere}
+}
+@container (max-width: 440px){
+ main:has(.simulation-heading) :is(.grid-cols-2,.grid-cols-3,.grid-cols-4){grid-template-columns:minmax(0,1fr)}
+ .simulation-heading>div:last-child{width:100%}
+ .simulation-heading>div:last-child>button{flex:1 1 130px}
+}
+@container (max-width: 680px){
+ main:has(.simulation-heading) .flex.justify-between{flex-wrap:wrap;gap:6px}
+ main:has(.simulation-heading) :is(button,span:not(.material-symbols-outlined)){white-space:normal;overflow-wrap:anywhere}
+}

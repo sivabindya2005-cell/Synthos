@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import {
   auth,
-  signInWithGoogle as fbSignInWithGoogle,
   loginWithEmail as fbLoginWithEmail,
   registerWithEmail as fbRegisterWithEmail,
   loginWithUsernameOrEmail as fbLoginWithUsernameOrEmail,
@@ -60,7 +59,6 @@ interface AuthContextType {
   acceptDisclaimer: () => Promise<void>;
   enableGuestMode: () => void;
   enableDemoAuth: (role?: 'admin' | 'user') => void;
-  signInGoogle: () => Promise<void>;
   signInEmail: (email: string, pass: string) => Promise<void>;
   signUpEmail: (email: string, pass: string) => Promise<void>;
   signInUsername: (identifier: string, pass: string) => Promise<void>;
@@ -221,15 +219,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (currentUser) {
       await recordDisclaimerAcceptance(currentUser.uid);
       setProfile((prev) => (prev ? { ...prev, disclaimerAccepted: true } : null));
-    }
-  };
-
-  const signInGoogle = async () => {
-    await fbSignInWithGoogle();
-    setIsAuthModalOpen(false);
-    if (pendingAction) {
-      pendingAction();
-      setPendingAction(null);
     }
   };
 
@@ -457,7 +446,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         acceptDisclaimer,
         enableGuestMode,
         enableDemoAuth,
-        signInGoogle,
         signInEmail,
         signUpEmail,
         signInUsername,

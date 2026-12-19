@@ -31,8 +31,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Section 1: Core Decision Support
   const coreClinicalItems: { id: NavigationTab; label: string; icon: string }[] = [
     { id: 'home', label: 'Clinical Portal Home', icon: 'home' },
-    { id: 'overview', label: 'Triage & Risk Matrix', icon: 'grid_view' },
-    { id: 'twin', label: 'Digital Twin Simulation', icon: 'tune' },
+    { id: 'overview', label: 'Case dashboard', icon: 'grid_view' },
+    { id: 'twin', label: 'Digital Twin', icon: 'tune' },
     { id: 'personalized-cases', label: `My Saved Cases (${savedCases.length})`, icon: 'folder_special' },
     { id: 'personalize', label: 'Personalize Regimen', icon: 'medication_liquid' },
     { id: 'medications', label: 'Medication Reconciliation', icon: 'medication' },

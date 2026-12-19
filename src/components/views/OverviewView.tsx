@@ -592,8 +592,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="mt-2 flex items-center justify-between text-[11px] text-[#4B6584] font-mono">
             <span>Dose Interval: 0h (Trough)</span>
             <span>12h Steady State</span>
-            <span>24h Multiple Dose Simulation</span>
-            <span>36h Model Prediction</span>
+            <span>24h multi-dose</span>
+            <span>36h prediction</span>
           </div>
         </div>
       </div>
@@ -617,7 +617,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               title="Personalize and titrate medications specifically for this patient"
             >
               <span className="material-symbols-outlined text-[15px]">tune</span>
-              <span>Personalize Regimen</span>
+              <span>Edit regimen</span>
             </button>
           )}
           <span className="text-[11px] bg-white border border-[#cbd5e1] px-2.5 py-0.5 rounded text-[#4B6584] font-bold">
@@ -1153,27 +1153,27 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   return (
     <div className="flex flex-col w-full space-y-5">
       {/* Triage Hero & Status Context Strip */}
-      <section className="relative bg-[#0d1c32] text-white rounded-xl p-4 shadow-md overflow-hidden">
-        <div className="absolute -right-16 -top-24 w-80 h-80 rounded-full bg-[#15803D]/15 blur-3xl pointer-events-none"></div>
+      <section className="simulation-heading relative text-white rounded-xl p-5 shadow-sm">
+
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="flex flex-col gap-1.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#15803D] text-white text-[11px] font-bold uppercase tracking-wider">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#15803D] animate-pulse"></span>
-                Tier-4 Educational Simulation Workspace
+                Research preview
               </span>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 text-[#89f5e7] text-xs font-mono font-medium">
-                SYNTHETIC PATIENT ID: {patient.id}
+                Fictional case {patient.id}
               </span>
               <span className="text-[11px] text-[#fde68a] bg-[#162a36]/60 px-2 py-0.5 rounded font-medium">
                 {biometrics.diagnoses.slice(0, 3).join(' • ')}
               </span>
             </div>
             <h1 className="font-['Plus_Jakarta_Sans'] font-semibold text-xl text-white tracking-tight">
-              Clinical Decision Support Matrix &amp; Pharmacokinetic Twin
+              Case dashboard
             </h1>
             <p className="text-xs text-[#76849f] leading-relaxed">
-              Transparent, deterministic rule-based evaluation engine for PharmD regimen triage. All algorithmic recommendations represent synthetic predictive models requiring independent licensed clinician sign-off prior to therapy modification.
+              Review the simulated case, compare medication risks and explore how the model reached each result.
             </p>
           </div>
 
@@ -1250,7 +1250,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       </section>
 
       {/* High-Density Clinical KPI Quad */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Card 1: Active Regimen */}
         <div className="bg-white rounded-xl p-3 border border-[#E5DDD0] shadow-2xs flex flex-col justify-between">
           <div>

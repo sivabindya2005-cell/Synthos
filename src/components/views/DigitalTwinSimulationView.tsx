@@ -439,21 +439,21 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
       )}
 
       {/* Simulation Command Banner */}
-      <div className="bg-[#1E3A8A] dark:bg-slate-900 text-white rounded-xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-[#1E3A8A] dark:border-slate-800 shadow-sm">
+      <div className="simulation-heading text-white rounded-xl p-5 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 border border-[#1E3A8A] dark:border-slate-800 shadow-sm">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-mono text-teal-300 font-bold">
-              COMPUTABLE PHARMACOKINETIC TWIN
+              PHARMACOKINETICS
             </span>
             <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-white font-mono">
-              SYNTHETIC DATA — EDUCATIONAL MODEL
+              Fictional case · {patient.id}
             </span>
           </div>
           <h2 className="font-['Plus_Jakarta_Sans'] text-xl font-bold">
-            Interactive Digital Twin &amp; Scenario Simulator
+            Digital Twin
           </h2>
           <p className="text-xs text-slate-300 dark:text-slate-400">
-            Modify biometric parameters, clearance values, and dose regimens to observe real-time pharmacokinetic shifts and rule evaluations.
+            Adjust the fictional case or dosing schedule to compare predicted drug concentrations over time.
           </p>
         </div>
 
@@ -605,9 +605,9 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
       )}
 
       {/* Main Grid: Control Panel (5 cols) & Real-time Visualization (7 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Left Column: Interactive Parameters */}
-        <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-xl border border-[#E5DDD0] dark:border-slate-800 p-5 shadow-2xs space-y-4 transition-colors">
+        <div className="xl:col-span-5 bg-white dark:bg-slate-900 rounded-xl border border-[#E5DDD0] dark:border-slate-800 p-5 shadow-2xs space-y-4 transition-colors">
           <div className="flex items-center justify-between border-b border-[#E5DDD0] dark:border-slate-800 pb-3">
             <span className="text-xs font-bold text-[#1E3A5F] dark:text-slate-200 uppercase tracking-wider">
               Simulation Parameter Controls
@@ -887,7 +887,7 @@ export const DigitalTwinSimulationView: React.FC<DigitalTwinSimulationViewProps>
         </div>
 
         {/* Right Column: Dynamic Outputs, Curve, and Causation Explanation */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="xl:col-span-7 space-y-4">
           {/* Real-time Parameter Causation Explainer Banner */}
           <div className="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 text-white space-y-2 border border-slate-800 shadow-sm">
             <div className="flex items-center justify-between">
